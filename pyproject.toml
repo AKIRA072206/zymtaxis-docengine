@@ -1,0 +1,35 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "zymtaxis-docengine"
+version = "1.0.0"
+description = "Motor interno de documentos y control operativo de Zymtaxis Tech Solutions"
+requires-python = ">=3.11"
+dependencies = [
+  "fastapi>=0.115",
+  "uvicorn[standard]>=0.30",
+  "SQLAlchemy>=2.0",
+  "alembic>=1.13",
+  "pydantic>=2.7",
+  "pydantic-settings>=2.3",
+  "Jinja2>=3.1",
+  "python-multipart>=0.0.9",
+  "reportlab>=4.0",
+]
+
+[tool.setuptools.packages.find]
+include = ["docengine*"]
+
+[tool.setuptools.package-data]
+docengine = [
+  "presentation/templates/*.html",
+  "presentation/static/*",
+  "infrastructure/html_templates/*.html",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+addopts = "-q"

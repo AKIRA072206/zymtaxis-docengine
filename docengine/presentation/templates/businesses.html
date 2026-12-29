@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Cartera · Zymtaxis DocEngine{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div>
+    <div class="eyebrow">Operación comercial / CRM</div>
+    <h1>Cartera de negocios</h1>
+    <p class="subtitle">Despliegues, documentos y estado de pago de cada cliente, en una sola vista operativa.</p>
+  </div>
+  <div class="actions">
+    <a class="button" href="/businesses/new">+ Nuevo negocio</a>
+    <a class="button primary" href="/documents/new">+ Nuevo documento</a>
+  </div>
+</div>
+
+<form class="filters" method="get" action="/businesses">
+  <input type="search" name="q" value="{{ q }}" placeholder="Buscar por nombre, RIF o contacto…" aria-label="Buscar">
+  <select name="status" aria-label="Estado del negocio">
+    <option value="">Todos los estados</option>
+    <option value="active" {{ 'selected' if status == 'active' else '' }}>Activos</option>
+    <option value="prospect" {{ 'selected' if status == 'prospect' else '' }}>Prospectos</option>
+    <option value="suspended" {{ 'selected' if status == 'suspended' else '' }}>Suspendidos</option>
+  </select>
+  <select name="payment_state" aria-label="Estado de pago">
+    <option value="">Todos los pagos</option>
+    <option value="al_dia" {{ 'selected' if payment_state == 'al_dia' else '' }}>Al día</option>
+    <option value="pendiente" {{ 'selected' if payment_state == 'pendiente' else '' }}>Pendiente</option>
+    <option value="vencido" {{ 'selected' if payment_state == 'vencido' else '' }}>Vencido</option>
+  </select>
+  <button class="button" type="submit">Filtrar</button>
+  {% if q or status or payment_state %}<a class="button ghost" href="/businesses">Limpiar</a>{% endif %}
+</form>
+
+<div class="card">
+  <div class="card-header"><h2>{{ rows|length }} negocio{{ '' if rows|length == 1 else 's' }}</h2><span class="muted">Actualizado al {{ today|date_es }}</span></div>
+  {% if rows %}
+  <div class="table-wrap"><table class="data">
+    <thead><tr><th>Negocio</th><th>RIF / contacto</th><th>Sistemas</th><th>Pago</th><th>Último documento</th><th>Acciones</th></tr></thead>
+    <tbody>
+    {% for row in rows %}
+      {% set b = row.business %}{% set s = row.summary %}
+      <tr>
+        <td><a class="cell-title" href="/businesses/{{ b.id }}">{{ b.trade_name }}</a><div class="cell-sub">{{ b.legal_name }} · <span class="badge {{ b.status }}">{{ b.status|upper }}</span></div></td>
+        <td><span class="nowrap">{{ b.tax_id }}</span><div class="cell-sub">{{ b.contact_name or 'Sin contacto' }}</div></td>
+        <td>{% for d in b.deployments[:2] %}<div class="cell-title">{{ d.product_name }}</div><div class="cell-sub">{{ d.mode|upper }} · ${{ '%.2f'|format(d.monthly_fee_usd) }}/mes</div>{% else %}<span class="muted">Sin despliegues</span>{% endfor %}</td>
+        <td><span class="badge {{ s.payment_state }}">{{ s.payment_state|payment_state_label }}</span><div class="cell-sub">Pendiente: {{ s.pending_usd|money('USD') }}</div></td>
+        <td>{% if s.last_document %}<a href="/documents/{{ s.last_document.id }}">{{ s.last_document.correlative }}</a><div class="cell-sub">{{ s.last_document.doc_type|doc_label }} · {{ s.last_document.issued_at|date_es }}</div>{% else %}<span class="muted">Sin documentos</span>{% endif %}</td>
+        <td><div class="actions"><a class="button small" href="/documents/new?business_id={{ b.id }}">Documento</a><a class="button small" href="/payments/new?business_id={{ b.id }}">Pago</a></div></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% else %}
+  <div class="empty"><strong>No hay negocios con estos filtros</strong>Prueba otra búsqueda o crea un nuevo cliente.</div>
+  {% endif %}
+</div>
+<div class="grid-3">
+  <div class="stat"><div class="stat-label">Cobrado registrado</div><div class="stat-value emerald">{{ totals.collected_usd|money('USD') }}</div></div>
+  <div class="stat"><div class="stat-label">Pendiente de la cartera</div><div class="stat-value gold">{{ totals.pending_usd|money('USD') }}</div></div>
+  <div class="stat"><div class="stat-label">Mensualidades activas</div><div class="stat-value">{{ totals.monthly_fees_usd|money('USD') }}</div></div>
+</div>
+{% endblock %}

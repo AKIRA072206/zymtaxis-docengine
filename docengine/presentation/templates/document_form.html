@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Nuevo documento · Zymtaxis DocEngine{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div><div class="eyebrow">Generador dinámico / A4</div><h1>Nuevo documento</h1><p class="subtitle">Configura el negocio, el despliegue y las líneas de detalle. El correlativo se asigna al guardar el borrador.</p></div>
+  <a class="button ghost" href="/businesses">← Volver a cartera</a>
+</div>
+<div class="notice">Los documentos internos son <strong>no fiscales</strong>. Al emitir se congelará el snapshot, la versión de plantilla y el hash SHA-256.</div>
+<form method="post" action="/documents/preview" class="card">
+  <div class="form-section-title">01 · Emisor, cliente y plantilla</div>
+  <div class="form-grid">
+    <div class="field"><label for="issuer_id">Emisor</label><select id="issuer_id" name="issuer_id" required>{% for issuer in issuers %}<option value="{{ issuer.id }}" {{ 'selected' if issuer.id == default_issuer_id else '' }}>{{ issuer.name }} · {{ issuer.tax_id }}</option>{% endfor %}</select></div>
+    <div class="field"><label for="doc_type">Tipo de documento</label><select id="doc_type" name="doc_type" required>{% for code, label in doc_types.items() %}<option value="{{ code }}" {{ 'selected' if code == selected_type else '' }}>{{ label }}</option>{% endfor %}</select></div>
+    <div class="field"><label for="business_id">Negocio cliente</label><select id="business_id" name="business_id"><option value="">— Sin cliente (solo egresos) —</option>{% for b in businesses %}<option value="{{ b.id }}" {{ 'selected' if b.id == selected_business_id else '' }}>{{ b.trade_name }} · {{ b.tax_id }}</option>{% endfor %}</select><div class="field-hint">Obligatorio para recibos, cotizaciones, constancias y metodología.</div></div>
+    <div class="field"><label for="deployment_id">Despliegue / sistema</label><select id="deployment_id" name="deployment_id"><option value="">— Sin despliegue —</option>{% for d in deployments %}<option value="{{ d.id }}" {{ 'selected' if d.id == selected_deployment_id else '' }}>{{ d.product_name }} · {{ d.business.trade_name }} · {{ d.mode|upper }}</option>{% endfor %}</select></div>
+    <div class="field"><label for="template_id">Versión de plantilla</label><select id="template_id" name="template_id">{% for t in templates %}<option value="{{ t.id }}" data-code="{{ t.code }}" {{ 'selected' if t.id == default_template_id else '' }}>{{ t.code|upper }} · v{{ t.version }}</option>{% endfor %}</select><div class="field-hint">La versión elegida quedará congelada en el snapshot.</div></div>
+    <div class="field"><label for="correlative_suggested">Correlativo sugerido</label><input id="correlative_suggested" value="{{ suggested }}" readonly><div class="field-hint">Se valida nuevamente contra la base al crear el borrador.</div></div>
+  </div>
+
+  <div class="form-section-title">02 · Fecha, moneda y contraparte</div>
+  <div class="form-grid">
+    <div class="field"><label for="issue_date">Fecha de emisión</label><input id="issue_date" name="issue_date" type="date" value="{{ today }}" required></div>
+    <div class="field"><label for="city">Ciudad</label><input id="city" name="city" value="San Felipe, Yaracuy" required></div>
+    <div class="field"><label for="currency">Moneda del documento</label><select id="currency" name="currency"><option value="USD" selected>USD · Dólares</option><option value="VES">VES · Bolivares</option></select></div>
+    <div class="field"><label for="exchange_rate">Tasa VES / USD</label><input id="exchange_rate" name="exchange_rate" type="number" min="0.000001" step="0.01" value="{{ default_rate }}" required><div class="field-hint">Referencia BCV usada para la conversión automática.</div></div>
+    <div class="field"><label for="counterparty_name">Recibí de / contraparte</label><input id="counterparty_name" name="counterparty_name" placeholder="Nombre de la persona o colaborador"></div>
+    <div class="field"><label for="counterparty_id">C.I. / RIF de la contraparte</label><input id="counterparty_id" name="counterparty_id" placeholder="V-00000000-0"></div>
+    <div class="field full"><label for="destination">Destino / titularidad temporal</label><input id="destination" name="destination" placeholder="Ej. Jesús Perdomo - Banco Mercantil"></div>
+  </div>
+
+  <div id="items-section">
+    <div class="form-section-title">03 · Detalle y cálculo automático</div>
+    <div id="items">
+      <div class="item-row"><input class="item-description" name="item_description_1" placeholder="Descripción del servicio" required><input class="item-amount" name="item_amount_1" type="number" min="0" step="0.01" placeholder="0,00" required><button type="button" class="icon-button remove-item" title="Quitar línea">×</button></div>
+    </div>
+    <div class="actions" style="justify-content:space-between"><button id="add-item" class="button small" type="button">+ Agregar línea</button><div class="items-total">Total: <span id="items-total">$0,00</span></div></div>
+  </div>
+
+  <div id="methodology-fields" class="{{ 'hidden' if selected_type != 'methodology' else '' }}">
+    <div class="form-section-title">03 · Contenido de metodología</div>
+    <div class="form-grid">
+      <div class="field"><label for="phases_text">Fases (una por línea)</label><textarea id="phases_text" name="phases_text">{{ default_phases_text }}</textarea></div>
+      <div class="field"><label for="clauses_text">Cláusulas (una por línea)</label><textarea id="clauses_text" name="clauses_text">{{ default_clauses_text }}</textarea></div>
+    </div>
+  </div>
+
+  <div class="form-section-title">04 · Pago y notas</div>
+  <div class="form-grid">
+    <div class="field"><label for="form_of_payment">Forma de pago</label><input id="form_of_payment" name="form_of_payment" placeholder="Transferencia, efectivo, etc."></div>
+    <div class="field"><label for="reference">Referencia</label><input id="reference" name="reference" placeholder="Número de transferencia o comprobante"></div>
+    <div class="field"><label for="valid_until">Válida hasta (cotizaciones)</label><input id="valid_until" name="valid_until" type="date"></div>
+    <div class="field full"><label for="notes">Notas / alcance</label><textarea id="notes" name="notes" placeholder="Condiciones, alcance o próxima mensualidad…"></textarea></div>
+  </div>
+  <div class="actions" style="justify-content:flex-end;margin-top:20px"><a class="button ghost" href="/businesses">Cancelar</a><button class="button primary" type="submit">Guardar borrador y ver A4 →</button></div>
+</form>
+{% endblock %}

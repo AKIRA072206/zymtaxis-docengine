@@ -1,0 +1,33 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: docengine
+      POSTGRES_USER: docengine
+      POSTGRES_PASSWORD: docengine
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U docengine -d docengine"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  app:
+    build: .
+    environment:
+      APP_ENV: production
+      DATABASE_URL: postgresql+psycopg://docengine:docengine@db:5432/docengine
+      PDF_BACKEND: auto
+      RUN_MIGRATIONS: "true"
+      CREATE_TABLES: "false"
+      SEED_ON_START: "true"
+      SECRET_KEY: change-this-secret
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  pgdata:

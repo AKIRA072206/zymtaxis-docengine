@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Nuevo despliegue · {{ b.trade_name }}{% endblock %}
+{% block content %}
+<div class="page-heading"><div><div class="eyebrow">{{ b.trade_name }} / Infraestructura</div><h1>Agregar despliegue</h1><p class="subtitle">Registra una nueva instancia o modalidad para este negocio.</p></div><a class="button ghost" href="/businesses/{{ b.id }}">← Ficha</a></div>
+<form method="post" action="/businesses/{{ b.id }}/deployments" class="card">
+  <div class="form-grid">
+    <div class="field"><label for="product_name">Producto / sistema</label><input id="product_name" name="product_name" value="Viveres App" required></div>
+    <div class="field"><label for="mode">Modalidad</label><select id="mode" name="mode"><option value="hybrid">Híbrida</option><option value="local_lan">Local LAN</option><option value="cloud">Cloud</option><option value="pwa">PWA</option><option value="apk">APK</option></select></div>
+    <div class="field"><label for="setup_fee_usd">Setup USD</label><input id="setup_fee_usd" name="setup_fee_usd" type="number" min="0" step="0.01" value="0"></div>
+    <div class="field"><label for="monthly_fee_usd">Mensualidad USD</label><input id="monthly_fee_usd" name="monthly_fee_usd" type="number" min="0" step="0.01" value="20"></div>
+    <div class="field"><label for="billing_day">Día de facturación</label><input id="billing_day" name="billing_day" type="number" min="1" max="31" value="1"></div>
+    <div class="field"><label for="installed_at">Fecha de instalación</label><input id="installed_at" name="installed_at" type="date"></div>
+  </div>
+  <div class="actions" style="justify-content:flex-end;margin-top:20px"><a class="button ghost" href="/businesses/{{ b.id }}">Cancelar</a><button class="button primary" type="submit">Guardar despliegue</button></div>
+</form>
+{% endblock %}

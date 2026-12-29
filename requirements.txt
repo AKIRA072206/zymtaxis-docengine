@@ -1,0 +1,12 @@
+fastapi>=0.115,<1
+uvicorn[standard]>=0.30,<1
+SQLAlchemy>=2.0,<3
+alembic>=1.13,<2
+pydantic>=2.7,<3
+pydantic-settings>=2.3,<3
+Jinja2>=3.1,<4
+python-multipart>=0.0.9,<1
+reportlab>=4.0,<5
+WeasyPrint>=62,<70
+psycopg[binary]>=3.1,<4
+pytest>=8,<9

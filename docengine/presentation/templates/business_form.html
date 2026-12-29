@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Nuevo negocio · Zymtaxis DocEngine{% endblock %}
+{% block content %}
+<div class="page-heading"><div><div class="eyebrow">Cartera / Alta operativa</div><h1>Nuevo negocio</h1><p class="subtitle">Registra el cliente y, opcionalmente, su primer despliegue.</p></div><a class="button ghost" href="/businesses">← Cartera</a></div>
+<form method="post" action="/businesses" class="card">
+  <div class="form-section-title">Datos fiscales y contacto</div>
+  <div class="form-grid">
+    <div class="field"><label for="issuer_id">Emisor</label><select id="issuer_id" name="issuer_id" required>{% for issuer in issuers %}<option value="{{ issuer.id }}">{{ issuer.name }} · {{ issuer.tax_id }}</option>{% endfor %}</select></div>
+    <div class="field"><label for="status">Estado</label><select id="status" name="status"><option value="active">Activo</option><option value="prospect">Prospecto</option><option value="suspended">Suspendido</option></select></div>
+    <div class="field"><label for="legal_name">Razón social</label><input id="legal_name" name="legal_name" required></div>
+    <div class="field"><label for="trade_name">Nombre comercial</label><input id="trade_name" name="trade_name" required></div>
+    <div class="field"><label for="tax_id">RIF</label><input id="tax_id" name="tax_id" placeholder="V-00000000-0" required></div>
+    <div class="field"><label for="contact_name">Contacto</label><input id="contact_name" name="contact_name"></div>
+    <div class="field"><label for="phone">Teléfono</label><input id="phone" name="phone"></div>
+    <div class="field"><label for="email">Correo</label><input id="email" name="email" type="email"></div>
+    <div class="field full"><label for="notes">Notas</label><textarea id="notes" name="notes"></textarea></div>
+  </div>
+  <div class="form-section-title">Primer despliegue (opcional)</div>
+  <div class="form-grid">
+    <div class="field"><label for="product_name">Producto / sistema</label><input id="product_name" name="product_name" placeholder="Viveres App"></div>
+    <div class="field"><label for="mode">Modalidad</label><select id="mode" name="mode"><option value="hybrid">Híbrida</option><option value="local_lan">Local LAN</option><option value="cloud">Cloud</option><option value="pwa">PWA</option><option value="apk">APK</option></select></div>
+    <div class="field"><label for="setup_fee_usd">Setup USD</label><input id="setup_fee_usd" name="setup_fee_usd" type="number" min="0" step="0.01" value="0"></div>
+    <div class="field"><label for="monthly_fee_usd">Mensualidad USD</label><input id="monthly_fee_usd" name="monthly_fee_usd" type="number" min="0" step="0.01" value="0"></div>
+    <div class="field"><label for="billing_day">Día de facturación</label><input id="billing_day" name="billing_day" type="number" min="1" max="31" value="1"></div>
+    <div class="field"><label for="installed_at">Fecha de instalación</label><input id="installed_at" name="installed_at" type="date"></div>
+  </div>
+  <div class="actions" style="justify-content:flex-end;margin-top:20px"><a class="button ghost" href="/businesses">Cancelar</a><button class="button primary" type="submit">Crear negocio</button></div>
+</form>
+{% endblock %}

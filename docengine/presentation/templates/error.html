@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block title %}No se pudo completar · Zymtaxis DocEngine{% endblock %}
+{% block content %}
+<div class="page-heading"><div><div class="eyebrow">Validación / Operación</div><h1>No se pudo completar</h1><p class="subtitle">Revisa la información y vuelve a intentarlo.</p></div><a class="button" href="/businesses">← Cartera</a></div>
+<div class="notice error">{{ message }}</div>
+{% if back_url %}<a class="button" href="{{ back_url }}">Volver al formulario</a>{% endif %}
+{% endblock %}

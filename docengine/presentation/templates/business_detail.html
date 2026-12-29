@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}{{ b.trade_name }} · Zymtaxis DocEngine{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div>
+    <div class="eyebrow">Ficha del negocio</div>
+    <h1>{{ b.trade_name }} <span class="badge {{ b.status }}">{{ b.status|upper }}</span></h1>
+    <p class="subtitle">{{ b.legal_name }} · RIF {{ b.tax_id }}</p>
+  </div>
+  <div class="actions">
+    <a class="button" href="/businesses/{{ b.id }}/deployments/new">+ Despliegue</a>
+    <a class="button" href="/payments/new?business_id={{ b.id }}">Registrar pago</a>
+    <a class="button primary" href="/documents/new?business_id={{ b.id }}">+ Nuevo documento</a>
+  </div>
+</div>
+
+<div class="grid-4">
+  <div class="stat"><div class="stat-label">Cobrado</div><div class="stat-value emerald">{{ summary.collected_usd|money('USD') }}</div></div>
+  <div class="stat"><div class="stat-label">Pendiente</div><div class="stat-value gold">{{ summary.pending_usd|money('USD') }}</div></div>
+  <div class="stat"><div class="stat-label">Mensualidades</div><div class="stat-value">{{ summary.monthly_fees_usd|money('USD') }}</div></div>
+  <div class="stat"><div class="stat-label">Estado de pago</div><div class="stat-value"><span class="badge {{ summary.payment_state }}">{{ summary.payment_state|payment_state_label }}</span></div></div>
+</div>
+
+<div class="grid-2">
+  <section class="card">
+    <div class="card-header"><h2>Datos de contacto</h2><span class="muted">Cliente</span></div>
+    <dl class="meta-list">
+      <div><dt>Contacto</dt><dd>{{ b.contact_name or '—' }}</dd></div>
+      <div><dt>Teléfono</dt><dd>{{ b.phone or '—' }}</dd></div>
+      <div><dt>Correo</dt><dd>{{ b.email or '—' }}</dd></div>
+      <div><dt>Creado</dt><dd>{{ b.created_at|date_es }}</dd></div>
+    </dl>
+    {% if b.notes %}<div class="notice" style="margin-top:18px;margin-bottom:0">{{ b.notes }}</div>{% endif %}
+  </section>
+  <section class="card">
+    <div class="card-header"><h2>Resumen operativo</h2><a class="button small" href="/history">Ver historial</a></div>
+    <dl class="meta-list">
+      <div><dt>Documentos abiertos</dt><dd>{{ summary.open_document_count }}</dd></div>
+      <div><dt>Saldo vencido</dt><dd class="gold">{{ summary.overdue_usd|money('USD') }}</dd></div>
+      <div><dt>Último documento</dt><dd>{% if summary.last_document %}<a href="/documents/{{ summary.last_document.id }}">{{ summary.last_document.correlative }}</a>{% else %}—{% endif %}</dd></div>
+      <div><dt>Despliegues</dt><dd>{{ b.deployments|length }}</dd></div>
+    </dl>
+  </section>
+</div>
+
+<section class="card">
+  <div class="card-header"><h2>Historial de despliegues</h2><span class="muted">{{ b.deployments|length }} sistemas</span></div>
+  {% if b.deployments %}<div class="table-wrap"><table class="data"><thead><tr><th>Producto</th><th>Modalidad</th><th>Setup</th><th>Mensualidad</th><th>Día</th><th>Instalado</th><th>Estado</th></tr></thead><tbody>
+  {% for d in b.deployments %}<tr><td class="cell-title">{{ d.product_name }}</td><td>{{ d.mode|upper }}</td><td>{{ d.setup_fee_usd|money('USD') }}</td><td>{{ d.monthly_fee_usd|money('USD') }}</td><td>{{ d.billing_day }}</td><td>{{ d.installed_at|date_es }}</td><td><span class="badge {{ d.status }}">{{ d.status|upper }}</span></td></tr>{% endfor %}
+  </tbody></table></div>{% else %}<div class="empty">Aún no hay despliegues registrados.</div>{% endif %}
+</section>
+
+<section class="card">
+  <div class="card-header"><h2>Documentos</h2><a class="button small" href="/documents/new?business_id={{ b.id }}">+Emitir</a></div>
+  {% if documents %}<div class="table-wrap"><table class="data"><thead><tr><th>Correlativo</th><th>Tipo</th><th>Estado</th><th>Monto</th><th>Fecha</th><th></th></tr></thead><tbody>
+  {% for d in documents %}<tr><td><a class="cell-title" href="/documents/{{ d.id }}">{{ d.correlative }}</a></td><td>{{ d.doc_type|doc_label }}</td><td><span class="badge {{ d.status }}">{{ d.status|upper }}</span></td><td>{{ d.amount_total|money(d.currency) }}</td><td>{{ d.issued_at|date_es }}</td><td>{% if d.pdf_path %}<a class="button small ghost" href="/documents/{{ d.id }}/pdf">PDF</a>{% endif %}</td></tr>{% endfor %}
+  </tbody></table></div>{% else %}<div class="empty">No hay documentos para este negocio.</div>{% endif %}
+</section>
+
+<section class="card">
+  <div class="card-header"><h2>Pagos recibidos</h2><span class="muted">{{ payments|length }} movimientos</span></div>
+  {% if payments %}<div class="table-wrap"><table class="data"><thead><tr><th>Fecha</th><th>Contraparte</th><th>Método / referencia</th><th>USD</th><th>VES</th></tr></thead><tbody>
+  {% for p in payments %}<tr><td>{{ p.paid_at|date_es }}</td><td class="cell-title">{{ p.counterparty_name }}</td><td>{{ p.method }}<div class="cell-sub">{{ p.reference }}</div></td><td>{{ p.amount_usd|money('USD') }}</td><td>{{ p.amount_ves|money('VES') }}</td></tr>{% endfor %}
+  </tbody></table></div>{% else %}<div class="empty">Todavía no hay cobros registrados.</div>{% endif %}
+</section>
+{% endblock %}

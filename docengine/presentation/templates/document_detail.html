@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}{{ document.correlative }} · Zymtaxis DocEngine{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div><div class="eyebrow">Documento / {{ document.doc_type|doc_label|upper }}</div><h1>{{ document.correlative }} <span class="badge {{ document.status }}">{{ document.status|upper }}</span></h1><p class="subtitle">{% if document.business %}{{ document.business.trade_name }}{% else %}{{ document.payload_json.counterparty_name }} · Contraparte externa{% endif %}</p></div>
+  <div class="actions">
+    {% if document.status == 'draft' %}<form method="post" action="/documents/{{ document.id }}/issue"><button class="button primary" type="submit">Emitir y exportar PDF</button></form>{% endif %}
+    {% if document.pdf_path %}<a class="button emerald" href="/documents/{{ document.id }}/pdf">Descargar PDF</a>{% endif %}
+    {% if document.status in ['issued','pending'] %}<a class="button" href="/documents/{{ document.id }}/payments/new">Registrar pago</a>{% endif %}
+    {% if document.status not in ['void','paid'] %}<form method="post" action="/documents/{{ document.id }}/void" data-confirm="¿Anular este documento? El snapshot histórico se conservará."><button class="button danger" type="submit">Anular</button></form>{% endif %}
+  </div>
+</div>
+{% if document.status == 'draft' %}<div class="notice">Vista previa de borrador. Emitir generará el PDF y congelará este contenido con la plantilla v{{ snapshot.template.version }}.</div>{% elif document.status == 'paid' %}<div class="notice emerald">Documento pagado. El snapshot original permanece inmutable.</div>{% endif %}
+<div class="grid-3">
+  <div class="stat"><div class="stat-label">Monto total</div><div class="stat-value gold">{{ snapshot.computed.formatted_total }}</div></div>
+  <div class="stat"><div class="stat-label">Equivalente USD</div><div class="stat-value">{{ snapshot.computed.formatted_usd }}</div></div>
+  <div class="stat"><div class="stat-label">Equivalente VES</div><div class="stat-value">{{ snapshot.computed.formatted_ves }}</div></div>
+</div>
+<div class="card">
+  <div class="document-toolbar"><div><strong>Vista previa fiel A4</strong><div class="cell-sub">Plantilla {{ snapshot.template.code }} · versión {{ snapshot.template.version }} · {{ snapshot.computed.exchange_rate_label }}</div></div><span class="badge {{ document.status }}">{{ document.status|upper }}</span></div>
+  <iframe class="a4-frame" title="Vista previa A4 de {{ document.correlative }}" srcdoc="{{ document_html }}"></iframe>
+</div>
+<div class="grid-2">
+  <section class="card"><div class="card-header"><h2>Trazabilidad</h2><span class="muted">Snapshot inmutable</span></div><dl class="meta-list"><div><dt>EMPLATE</dt><dd>{{ snapshot.template.code }} v{{ snapshot.template.version }}</dd></div><div><dt>Emitido</dt><dd>{{ document.issued_at|date_es }}</dd></div><div><dt>Hash SHA-256</dt><dd class="hash">{{ snapshot.hash }}</dd></div><div><dt>PDF</dt><dd>{% if document.pdf_path %}<a href="/documents/{{ document.id }}/pdf">{{ document.correlative }}.pdf</a>{% else %}Pendiente de emisión{% endif %}</dd></div></dl><details class="details"><summary>Ver payload congelado</summary><pre>{{ document.payload_json|tojson(indent=2) }}</pre></details></section>
+  <section class="card"><div class="card-header"><h2>Pagos asociados</h2><span class="muted">{{ payments|length }}</span></div>{% if payments %}<div class="table-wrap"><table class="data"><thead><tr><th>Dirección</th><th>Contraparte</th><th>Monto</th><th>Fecha</th></tr></thead><tbody>{% for p in payments %}<tr><td><span class="badge {{ p.direction }}">{{ p.direction|upper }}</span></td><td>{{ p.counterparty_name }}<div class="cell-sub">{{ p.reference }}</div></td><td>{{ p.amount_usd|money('USD') }}<div class="cell-sub">{{ p.amount_ves|money('VES') }}</div></td><td>{{ p.paid_at|date_es }}</td></tr>{% endfor %}</tbody></table></div>{% else %}<div class="empty">Sin movimientos registrados.</div>{% endif %}</section>
+</div>
+{% endblock %}
