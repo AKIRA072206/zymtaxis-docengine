@@ -17,6 +17,9 @@ dependencies = [
   "Jinja2>=3.1",
   "python-multipart>=0.0.9",
   "reportlab>=4.0",
+  "WeasyPrint>=62,<70",
+  "psycopg[binary]>=3.1,<4",
+  "pytest>=8,<9",
 ]
 
 [tool.setuptools.packages.find]
