@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Iniciar sesión · Zymtaxis DocEngine{% endblock %}
+{% block content %}
+<div class="login-card card">
+  <div class="eyebrow">Acceso interno</div>
+  <h1>Iniciar sesión</h1>
+  <p class="subtitle">Herramienta interna de Zymtaxis Tech Solutions.</p>
+  {% if error %}<div class="notice error">{{ error }}</div>{% endif %}
+  <form method="post" action="/login">
+    <input type="hidden" name="next" value="{{ next }}">
+    <div class="field">
+      <label for="username">Usuario</label>
+      <input id="username" name="username" value="{{ username or '' }}" autocomplete="username" required autofocus>
+    </div>
+    <div class="field">
+      <label for="password">Contraseña</label>
+      <input id="password" name="password" type="password" autocomplete="current-password" required>
+    </div>
+    <div class="actions" style="justify-content:flex-end;margin-top:20px">
+      <button class="button primary" type="submit">Entrar</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

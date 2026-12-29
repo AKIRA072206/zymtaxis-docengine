@@ -1,4 +1,5 @@
 :root {
+  color-scheme: dark;
   --obsidian: #0b0b0c;
   --surface: #181818;
   --surface-2: #202124;
@@ -106,3 +107,32 @@ pre { white-space: pre-wrap; word-break: break-word; background: #111214; border
 .nowrap { white-space: nowrap; }
 @media (max-width: 900px) { .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .grid-3 { grid-template-columns: 1fr; } .topbar { align-items: flex-start; flex-direction: column; gap: 10px; } .nav { width: 100%; } }
 @media (max-width: 620px) { .container { padding: 24px 15px 45px; } .page-heading { flex-direction: column; } .grid-2, .grid-4, .form-grid, .meta-list { grid-template-columns: 1fr; } .item-row { grid-template-columns: 1fr 100px 32px; } .footer { flex-direction: column; } .a4-frame { min-height: 600px; } }
+
+/* Dark native controls and operational table refinements. */
+select {
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23D4AF37' stroke-width='1.5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 11px center;
+  padding-right: 32px;
+}
+.filters input[type="search"] { flex: 2; min-width: 240px; }
+.correlative, table.data td.nowrap, table.data .table-actions { white-space: nowrap; }
+table.data .table-actions { min-width: 76px; text-align: right; }
+table.data th:last-child, table.data td:last-child { padding-right: 16px; }
+.page-heading .actions, td .actions { flex-wrap: nowrap; }
+.page-heading .actions .button, td .actions .button { white-space: nowrap; }
+.required { color: var(--gold); margin-left: 3px; }
+.badge.online { color: var(--emerald); border-color: #10b98155; background: #10b98110; }
+.badge.offline, .badge.level-error { color: var(--red); border-color: #f8717155; background: #f8717110; }
+.badge.degraded, .badge.level-warn { color: var(--gold); border-color: #d4af3755; background: #d4af3710; }
+.badge.level-info { color: #93c5fd; border-color: #93c5fd55; background: #93c5fd10; }
+.badge.level-security { color: #c4b5fd; border-color: #c4b5fd55; background: #c4b5fd10; }
+.user-menu { display: flex; align-items: center; gap: 10px; font-size: 12px; }
+.logout-form { display: inline; margin: 0; }
+.login-card { max-width: 420px; margin: 40px auto; }
+.login-card h1 { font-size: 28px; }
+@media (max-width: 620px) {
+  .page-heading .actions, td .actions { flex-wrap: wrap; }
+  .filters input[type="search"] { min-width: 100%; }
+}

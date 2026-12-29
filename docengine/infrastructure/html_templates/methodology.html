@@ -1,0 +1,11 @@
+{% extends "document.html" %}
+{% block document_body %}
+<section class="details">
+  <div class="line"><span class="label">Cliente:</span><strong>{{ s.payload.counterparty_name or (s.business.trade_name if s.business else '—') }}</strong>{% if s.business %} ({{ s.business.trade_name }}){% endif %}</div>
+  <div class="line"><span class="label">C.I./RIF:</span>{{ s.payload.counterparty_id or (s.business.tax_id if s.business else '—') }}</div>
+  {% if s.deployment %}<div class="line"><span class="label">Sistema:</span>{{ s.deployment.product_name }} · {{ s.deployment.mode|mode_label }}</div>{% endif %}
+</section>
+<section class="method-section"><h2>Etapas de trabajo</h2><ol>{% for phase in s.payload.phases %}<li>{{ phase }}</li>{% endfor %}</ol></section>
+<section class="method-section"><h2>Términos y condiciones del servicio</h2><ol>{% for clause in s.payload.clauses %}<li>{{ clause }}</li>{% endfor %}</ol></section>
+{% if s.payload.notes %}<div class="note">{{ s.payload.notes }}</div>{% endif %}
+{% endblock %}

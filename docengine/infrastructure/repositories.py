@@ -11,10 +11,12 @@ from .models import (
     AuditLog,
     Business,
     Deployment,
+    DeploymentEvent,
     Document,
     DocumentTemplate,
     IssuerProfile,
     Payment,
+    User,
 )
 
 
@@ -94,6 +96,33 @@ class Repository:
         self.session.add(obj)
         self.session.flush()
         return obj
+
+    def get_deployment_by_api_key_hash(self, key_hash: str) -> Optional[Deployment]:
+        stmt = select(Deployment).where(Deployment.api_key_hash == key_hash)
+        return self.session.scalar(stmt)
+
+    def list_deployments_with_business(self) -> list[Deployment]:
+        stmt = select(Deployment).options(joinedload(Deployment.business)).order_by(Deployment.id)
+        return list(self.session.scalars(stmt).all())
+
+    def create_deployment_event(self, **data: Any) -> DeploymentEvent:
+        obj = DeploymentEvent(**data)
+        self.session.add(obj)
+        self.session.flush()
+        return obj
+
+    def list_deployment_events(
+        self, deployment_id: Optional[int] = None, level: Optional[str] = None,
+        limit: int = 100,
+    ) -> list[DeploymentEvent]:
+        stmt = select(DeploymentEvent).options(joinedload(DeploymentEvent.deployment)).order_by(
+            DeploymentEvent.created_at.desc(), DeploymentEvent.id.desc()
+        )
+        if deployment_id is not None:
+            stmt = stmt.where(DeploymentEvent.deployment_id == deployment_id)
+        if level:
+            stmt = stmt.where(DeploymentEvent.level == level)
+        return list(self.session.scalars(stmt.limit(limit)).all())
 
     # ---- templates -------------------------------------------------------
     def list_templates(self, code: Optional[str] = None, active_only: bool = False) -> list[DocumentTemplate]:
@@ -183,6 +212,23 @@ class Repository:
 
     def create_payment(self, **data: Any) -> Payment:
         obj = Payment(**data)
+        self.session.add(obj)
+        self.session.flush()
+        return obj
+
+    # ---- users -----------------------------------------------------------
+    def get_user(self, user_id: int) -> Optional[User]:
+        return self.session.get(User, user_id)
+
+    def get_user_by_username(self, username: str) -> Optional[User]:
+        stmt = select(User).where(User.username == username)
+        return self.session.scalar(stmt)
+
+    def count_users(self) -> int:
+        return int(self.session.scalar(select(func.count(User.id))) or 0)
+
+    def create_user(self, **data: Any) -> User:
+        obj = User(**data)
         self.session.add(obj)
         self.session.flush()
         return obj

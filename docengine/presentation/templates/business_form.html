@@ -3,6 +3,7 @@
 {% block content %}
 <div class="page-heading"><div><div class="eyebrow">Cartera / Alta operativa</div><h1>Nuevo negocio</h1><p class="subtitle">Registra el cliente y, opcionalmente, su primer despliegue.</p></div><a class="button ghost" href="/businesses">← Cartera</a></div>
 <form method="post" action="/businesses" class="card">
+  <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
   <div class="form-section-title">Datos fiscales y contacto</div>
   <div class="form-grid">
     <div class="field"><label for="issuer_id">Emisor</label><select id="issuer_id" name="issuer_id" required>{% for issuer in issuers %}<option value="{{ issuer.id }}">{{ issuer.name }} · {{ issuer.tax_id }}</option>{% endfor %}</select></div>

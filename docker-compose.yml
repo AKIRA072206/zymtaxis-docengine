@@ -1,33 +1,55 @@
+x-app-environment: &app-environment
+  APP_ENV: production
+  DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-docengine}:${POSTGRES_PASSWORD:?Define POSTGRES_PASSWORD en tu .env}@db:5432/${POSTGRES_DB:-docengine}
+  PDF_BACKEND: auto
+  DATA_DIR: /app/data
+  PDF_DIR: /app/data/pdfs
+  CREATE_TABLES: "false"
+  RUN_MIGRATIONS: "false"
+  SEED_ON_START: "false"
+  SECRET_KEY: ${SECRET_KEY:?Define SECRET_KEY en tu .env}
+
 services:
   db:
     image: postgres:16-alpine
     environment:
-      POSTGRES_DB: docengine
-      POSTGRES_USER: docengine
-      POSTGRES_PASSWORD: docengine
+      POSTGRES_DB: ${POSTGRES_DB:-docengine}
+      POSTGRES_USER: ${POSTGRES_USER:-docengine}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Define POSTGRES_PASSWORD en tu .env}
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U docengine -d docengine"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-docengine} -d ${POSTGRES_DB:-docengine}"]
       interval: 5s
       timeout: 3s
       retries: 10
 
+  migrate:
+    build: .
+    command: ["alembic", "upgrade", "head"]
+    environment: *app-environment
+    restart: "no"
+    depends_on:
+      db:
+        condition: service_healthy
+
   app:
     build: .
     environment:
-      APP_ENV: production
-      DATABASE_URL: postgresql+psycopg://docengine:docengine@db:5432/docengine
-      PDF_BACKEND: auto
-      RUN_MIGRATIONS: "true"
-      CREATE_TABLES: "false"
-      SEED_ON_START: "true"
-      SECRET_KEY: change-this-secret
+      <<: *app-environment
+      ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-false}
+    volumes:
+      - pdfdata:/app/data/pdfs
     ports:
       - "8000:8000"
     depends_on:
       db:
         condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
 
 volumes:
   pgdata:
+  pdfdata:

@@ -4,7 +4,7 @@
 <div class="page-heading">
   <div>
     <div class="eyebrow">Ficha del negocio</div>
-    <h1>{{ b.trade_name }} <span class="badge {{ b.status }}">{{ b.status|upper }}</span></h1>
+    <h1>{{ b.trade_name }} <span class="badge {{ b.status }}">{{ b.status|status_label }}</span></h1>
     <p class="subtitle">{{ b.legal_name }} · RIF {{ b.tax_id }}</p>
   </div>
   <div class="actions">
@@ -37,7 +37,7 @@
     <dl class="meta-list">
       <div><dt>Documentos abiertos</dt><dd>{{ summary.open_document_count }}</dd></div>
       <div><dt>Saldo vencido</dt><dd class="gold">{{ summary.overdue_usd|money('USD') }}</dd></div>
-      <div><dt>Último documento</dt><dd>{% if summary.last_document %}<a href="/documents/{{ summary.last_document.id }}">{{ summary.last_document.correlative }}</a>{% else %}—{% endif %}</dd></div>
+      <div><dt>Último documento</dt><dd>{% if summary.last_document %}<a class="correlative" href="/documents/{{ summary.last_document.id }}">{{ summary.last_document.correlative }}</a>{% else %}—{% endif %}</dd></div>
       <div><dt>Despliegues</dt><dd>{{ b.deployments|length }}</dd></div>
     </dl>
   </section>
@@ -45,15 +45,15 @@
 
 <section class="card">
   <div class="card-header"><h2>Historial de despliegues</h2><span class="muted">{{ b.deployments|length }} sistemas</span></div>
-  {% if b.deployments %}<div class="table-wrap"><table class="data"><thead><tr><th>Producto</th><th>Modalidad</th><th>Setup</th><th>Mensualidad</th><th>Día</th><th>Instalado</th><th>Estado</th></tr></thead><tbody>
-  {% for d in b.deployments %}<tr><td class="cell-title">{{ d.product_name }}</td><td>{{ d.mode|upper }}</td><td>{{ d.setup_fee_usd|money('USD') }}</td><td>{{ d.monthly_fee_usd|money('USD') }}</td><td>{{ d.billing_day }}</td><td>{{ d.installed_at|date_es }}</td><td><span class="badge {{ d.status }}">{{ d.status|upper }}</span></td></tr>{% endfor %}
+  {% if b.deployments %}<div class="table-wrap"><table class="data"><thead><tr><th>Producto</th><th>Modalidad</th><th>Setup</th><th>Mensualidad</th><th>Día</th><th>Instalado</th><th>Estado</th><th>Clave</th></tr></thead><tbody>
+  {% for d in b.deployments %}<tr><td class="cell-title">{{ d.product_name }}</td><td>{{ d.mode|mode_label }}</td><td>{{ d.setup_fee_usd|money('USD') }}</td><td>{{ d.monthly_fee_usd|money('USD') }}</td><td>{{ d.billing_day }}</td><td>{{ d.installed_at|date_es }}</td><td><span class="badge {{ d.status }}">{{ d.status|status_label }}</span></td><td class="table-actions"><form method="post" action="/deployments/{{ d.id }}/rotate-key" data-confirm="¿Rotar la clave de este despliegue? La clave anterior dejará de funcionar."><input type="hidden" name="_csrf" value="{{ csrf_token() }}"><button class="button small" type="submit">Rotar clave</button></form></td></tr>{% endfor %}
   </tbody></table></div>{% else %}<div class="empty">Aún no hay despliegues registrados.</div>{% endif %}
 </section>
 
 <section class="card">
-  <div class="card-header"><h2>Documentos</h2><a class="button small" href="/documents/new?business_id={{ b.id }}">+Emitir</a></div>
+  <div class="card-header"><h2>Documentos</h2><a class="button small" href="/documents/new?business_id={{ b.id }}">+ Emitir</a></div>
   {% if documents %}<div class="table-wrap"><table class="data"><thead><tr><th>Correlativo</th><th>Tipo</th><th>Estado</th><th>Monto</th><th>Fecha</th><th></th></tr></thead><tbody>
-  {% for d in documents %}<tr><td><a class="cell-title" href="/documents/{{ d.id }}">{{ d.correlative }}</a></td><td>{{ d.doc_type|doc_label }}</td><td><span class="badge {{ d.status }}">{{ d.status|upper }}</span></td><td>{{ d.amount_total|money(d.currency) }}</td><td>{{ d.issued_at|date_es }}</td><td>{% if d.pdf_path %}<a class="button small ghost" href="/documents/{{ d.id }}/pdf">PDF</a>{% endif %}</td></tr>{% endfor %}
+  {% for d in documents %}<tr><td><a class="correlative cell-title" href="/documents/{{ d.id }}">{{ d.correlative }}</a></td><td>{{ d.doc_type|doc_label }}</td><td><span class="badge {{ d.status }}">{{ d.status|status_label }}</span></td><td>{{ d.amount_total|money(d.currency) }}</td><td>{{ d.issued_at|date_es }}</td><td class="table-actions">{% if d.pdf_path %}<a class="button small ghost" href="/documents/{{ d.id }}/pdf">PDF</a>{% endif %}</td></tr>{% endfor %}
   </tbody></table></div>{% else %}<div class="empty">No hay documentos para este negocio.</div>{% endif %}
 </section>
 

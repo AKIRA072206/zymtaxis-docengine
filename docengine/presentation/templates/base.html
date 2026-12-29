@@ -12,14 +12,24 @@
   <header class="topbar">
     <a class="brand" href="/businesses">
       <img src="/static/logo.svg" alt="Zymtaxis">
-      <div><div class="brand-name">ZYMTAXIS</div><div class="brand-sub">DOCENGINE · TECH SOLUTIONS</div></div>
+      <div><div class="brand-name">ZYMTAXIS</div><div class="brand-sub">DOCENGINE</div></div>
     </a>
+    {% if current_user %}
     <nav class="nav" aria-label="Navegación principal">
       <a href="/businesses" class="{{ 'active' if path.startswith('/businesses') else '' }}">Cartera</a>
       <a href="/documents/new" class="{{ 'active' if path == '/documents/new' else '' }}">Nuevo documento</a>
       <a href="/history" class="{{ 'active' if path.startswith('/history') else '' }}">Historial</a>
       <a href="/egresos" class="{{ 'active' if path.startswith('/egresos') else '' }}">Egresos</a>
+      <a href="/monitoreo" class="{{ 'active' if path.startswith('/monitoreo') else '' }}">Monitoreo</a>
     </nav>
+    <div class="user-menu">
+      <span class="muted">{{ current_user }}</span>
+      <form method="post" action="/logout" class="logout-form">
+        <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+        <button class="button small ghost" type="submit">Salir</button>
+      </form>
+    </div>
+    {% endif %}
   </header>
   <main class="container">
     {% block content %}{% endblock %}
@@ -29,5 +39,6 @@
     <span>OBSIDIANA #0B0B0C · ORO #D4AF37 · ESMERALDA #10B981</span>
   </footer>
   <script src="/static/app.js"></script>
+  {% block scripts %}{% endblock %}
 </body>
 </html>

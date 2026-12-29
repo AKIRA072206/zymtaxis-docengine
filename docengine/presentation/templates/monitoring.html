@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Monitoreo · Zymtaxis DocEngine{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div><div class="eyebrow">Infraestructura / Tiempo real</div><h1>Monitoreo de sistemas</h1><p class="subtitle">Estado de despliegues, heartbeat y eventos de seguridad/errores. Actualización automática cada 5 segundos.</p></div>
+  <div class="actions"><span class="badge offline" id="connection-badge">Clave requerida</span><span class="muted" id="last-updated">Sin actualizar</span></div>
+</div>
+<section class="card" id="telemetry-connection-card">
+  <div class="card-header"><h2>Conectar con una clave de despliegue</h2><span class="muted">Acceso autenticado</span></div>
+  <form id="telemetry-connection" class="filters">
+    <input type="password" id="deployment-key" name="deployment_key" placeholder="Pega DEPLOYMENT_KEY" autocomplete="off" spellcheck="false" required aria-label="Clave de despliegue">
+    <button class="button primary" type="submit">Conectar</button>
+  </form>
+  <p class="muted" id="auth-status">La clave se envía únicamente en el header <code>X-Deployment-Key</code>; no se guarda en la URL ni en el navegador.</p>
+</section>
+<div id="monitoring-data" hidden>
+  <section class="card">
+    <div class="card-header"><h2>Sistemas vendidos</h2><span class="muted" id="deployment-count">0 despliegues</span></div>
+    <div class="table-wrap"><table class="data" id="deployments-table"><thead><tr><th>Negocio</th><th>Producto</th><th>Modalidad</th><th>Versión</th><th>Estado</th><th>Último heartbeat</th></tr></thead><tbody></tbody></table></div>
+  </section>
+  <section class="card">
+    <div class="card-header"><h2>Feed de eventos</h2><span class="muted">Seguridad, errores y actividad</span></div>
+    <div class="filters">
+      <select id="log-level" aria-label="Filtrar por nivel"><option value="">Todos los niveles</option>{% for code, label in levels.items() %}<option value="{{ code }}">{{ label }}</option>{% endfor %}</select>
+      <select id="log-deployment" aria-label="Filtrar por despliegue"><option value="">Todos los despliegues</option></select>
+    </div>
+    <div class="table-wrap"><table class="data" id="events-table"><thead><tr><th>Fecha</th><th>Nivel</th><th>Sistema</th><th>Evento</th><th>Mensaje</th></tr></thead><tbody id="event-feed"></tbody></table></div>
+  </section>
+</div>
+{% endblock %}
+{% block scripts %}<script src="/static/monitoring.js"></script>{% endblock %}

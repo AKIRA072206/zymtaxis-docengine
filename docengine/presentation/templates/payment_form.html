@@ -1,9 +1,10 @@
 {% extends "base.html" %}
 {% block title %}Registrar pago · Zymtaxis DocEngine{% endblock %}
 {% block content %}
-<div class="page-heading"><div><div class="eyebrow">Flujo financiero / {{ direction|upper }}</div><h1>Registrar {{ 'egreso' if direction == 'outbound' else 'pago' }}</h1><p class="subtitle">{% if document %}Documento {{ document.correlative }} · {{ document.doc_type|doc_label }}{% elif business %}Negocio {{ business.trade_name }}{% else %}Movimiento standalone{% endif %}</p></div><a class="button ghost" href="{{ '/documents/' ~ document.id if document else '/businesses' }}">← Volver</a></div>
+<div class="page-heading"><div><div class="eyebrow">Flujo financiero / {{ direction|direction_label }}</div><h1>Registrar {{ 'egreso' if direction == 'outbound' else 'pago' }}</h1><p class="subtitle">{% if document %}Documento {{ document.correlative }} · {{ document.doc_type|doc_label }}{% elif business %}Negocio {{ business.trade_name }}{% else %}Movimiento standalone{% endif %}</p></div><a class="button ghost" href="{{ '/documents/' ~ document.id if document else '/businesses' }}">← Volver</a></div>
 {% if document %}<div class="notice">El pago se vinculará al documento y marcará su estado como <strong>pagado</strong>. El snapshot histórico no cambiará.</div>{% endif %}
 <form method="post" action="/payments" class="card">
+  <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
   {% if document %}<input type="hidden" name="document_id" value="{{ document.id }}">{% endif %}
   <input type="hidden" name="direction" value="{{ direction }}">
   {% if not document and direction == 'inbound' %}<div class="field"><label for="business_id">Negocio cliente</label><select id="business_id" name="business_id" required><option value="">Seleccione…</option>{% for b in businesses %}<option value="{{ b.id }}" {{ 'selected' if business and b.id == business.id else '' }}>{{ b.trade_name }} · {{ b.tax_id }}</option>{% endfor %}</select></div>{% elif business %}<input type="hidden" name="business_id" value="{{ business.id }}">{% endif %}

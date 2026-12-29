@@ -1,12 +1,13 @@
 """FastAPI presentation application for Zymtaxis DocEngine."""
 from __future__ import annotations
 
+import logging
 from contextlib import asynccontextmanager
 from datetime import date, datetime
 from pathlib import Path
 from typing import Optional
 
-from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi import Depends, FastAPI, Header, HTTPException, Request
 from fastapi.responses import FileResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
@@ -14,8 +15,19 @@ from pydantic import ValidationError
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from docengine.application.auth import AuthError, authenticate_user, bootstrap_admin
 from docengine.application.financials import PAYMENT_STATE_LABELS, business_summary
+from docengine.application.schemas import TelemetryHeartbeatInput, TelemetryLogInput
 from docengine.application.snapshot import SnapshotService
+from docengine.application.telemetry import (
+    RotateDeploymentKeyUseCase,
+    TelemetryAuthError,
+    TelemetryError,
+    authenticate_deployment,
+    heartbeat as record_heartbeat,
+    record_log,
+    telemetry_state as build_telemetry_state,
+)
 from docengine.application.use_cases import (
     AddDeploymentUseCase,
     CreateBusinessDeploymentUseCase,
@@ -28,7 +40,16 @@ from docengine.application.use_cases import (
 from docengine.config import ROOT, settings
 from docengine.domain.clock import local_today
 from docengine.domain.correlative import build_correlative
-from docengine.domain.enums import DOC_TYPE_LABELS, DOC_TYPE_PREFIX, PaymentDirection
+from docengine.domain.enums import (
+    DIRECTION_LABELS,
+    DOC_TYPE_LABELS,
+    DOC_TYPE_PREFIX,
+    HEALTH_LABELS,
+    LEVEL_LABELS,
+    MODE_LABELS,
+    STATUS_LABELS,
+    PaymentDirection,
+)
 from docengine.domain.money import format_money
 from docengine.infrastructure.database import SessionLocal, get_db, init_db
 from docengine.infrastructure.html_renderer import render_document_html
@@ -42,9 +63,20 @@ from docengine.presentation.forms import (
     document_from_form,
     payment_from_form,
 )
+from docengine.presentation.security import (
+    SESSION_COOKIE,
+    AuthMiddleware,
+    create_session_token,
+    current_csrf_token,
+    read_session_token,
+    safe_next,
+)
+
+logger = logging.getLogger(__name__)
 
 BASE_DIR = Path(__file__).resolve().parent
 templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
+templates.env.globals["csrf_token"] = current_csrf_token
 pdf_adapter = get_pdf_adapter()
 
 
@@ -76,10 +108,35 @@ def _payment_state_label(state: str) -> str:
     return PAYMENT_STATE_LABELS.get(state, state)
 
 
+def _label(mapping: dict, value) -> str:
+    if value is None or value == "":
+        return "—"
+    return mapping.get(str(value), str(value))
+
+
+def _datetime_es(value) -> str:
+    if value is None:
+        return "—"
+    if isinstance(value, str):
+        try:
+            value = datetime.fromisoformat(value.replace("Z", "+00:00"))
+        except ValueError:
+            return value
+    if isinstance(value, datetime):
+        return value.strftime("%d/%m/%Y %H:%M")
+    return _date_es(value)
+
+
 templates.env.filters["money"] = _money
 templates.env.filters["date_es"] = _date_es
 templates.env.filters["doc_label"] = _doc_label
 templates.env.filters["payment_state_label"] = _payment_state_label
+templates.env.filters["status_label"] = lambda value: _label(STATUS_LABELS, value)
+templates.env.filters["mode_label"] = lambda value: _label(MODE_LABELS, value)
+templates.env.filters["direction_label"] = lambda value: _label(DIRECTION_LABELS, value)
+templates.env.filters["health_label"] = lambda value: _label(HEALTH_LABELS, value)
+templates.env.filters["level_label"] = lambda value: _label(LEVEL_LABELS, value)
+templates.env.filters["datetime_es"] = _datetime_es
 
 
 # ---- application lifecycle ------------------------------------------------
@@ -102,16 +159,34 @@ async def lifespan(_app: FastAPI):
         with SessionLocal() as db:
             if Repository(db).count_issuers() == 0:
                 seed_database(db)
+    with SessionLocal() as db:
+        repo = Repository(db)
+        try:
+            created = bootstrap_admin(
+                db,
+                repo,
+                settings.admin_username,
+                settings.admin_password,
+                production=settings.is_production,
+            )
+        except AuthError as exc:
+            raise RuntimeError(f"No se pudo inicializar la autenticación: {exc}") from exc
+    if created is not None:
+        logger.info("Usuario administrador inicial creado: %s", created.username)
     yield
 
 
 app = FastAPI(title="Zymtaxis DocEngine", version="1.0.0", lifespan=lifespan)
+app.add_middleware(AuthMiddleware)
 app.mount("/static", StaticFiles(directory=str(BASE_DIR / "static")), name="static")
 
 
 # ---- helpers --------------------------------------------------------------
 def _template(request: Request, name: str, context: Optional[dict] = None, status_code: int = 200):
-    ctx = {"request": request}
+    ctx = {
+        "request": request,
+        "current_user": getattr(request.state, "username", None),
+    }
     if context:
         ctx.update(context)
     return templates.TemplateResponse(
@@ -141,6 +216,50 @@ def _redirect(url: str) -> RedirectResponse:
 
 def _repo(db: Session) -> Repository:
     return Repository(db)
+
+
+# ---- authentication -------------------------------------------------------
+@app.get("/login")
+def login_page(request: Request, next: str = "/businesses"):
+    return _template(request, "login.html", {
+        "next": safe_next(next),
+        "error": None,
+        "username": "",
+    })
+
+
+@app.post("/login")
+async def login_submit(request: Request, db: Session = Depends(get_db)):
+    form = await request.form()
+    username = str(form.get("username", "") or "").strip()
+    password = str(form.get("password", "") or "")
+    next_url = safe_next(str(form.get("next", "/businesses") or "/businesses"))
+    user = authenticate_user(_repo(db), username, password)
+    if user is None:
+        return _template(request, "login.html", {
+            "next": next_url,
+            "error": "Usuario o contraseña incorrectos.",
+            "username": username,
+        }, status_code=400)
+    token = create_session_token(user.id, user.username)
+    response = _redirect(next_url)
+    response.set_cookie(
+        SESSION_COOKIE,
+        token,
+        max_age=settings.session_max_age_seconds,
+        httponly=True,
+        samesite="lax",
+        secure=settings.session_cookie_secure,
+        path="/",
+    )
+    return response
+
+
+@app.post("/logout")
+def logout():
+    response = _redirect("/login")
+    response.delete_cookie(SESSION_COOKIE, path="/")
+    return response
 
 
 # ---- portfolio / CRM ------------------------------------------------------
@@ -430,6 +549,78 @@ def payouts(request: Request, db: Session = Depends(get_db)):
         "documents": repo.list_documents(doc_type="payout"),
         "payments": repo.list_payments(direction="outbound"),
     })
+
+
+# ---- deployment keys and telemetry ---------------------------------------
+@app.post("/deployments/{deployment_id}/rotate-key")
+def rotate_deployment_key(request: Request, deployment_id: int, db: Session = Depends(get_db)):
+    try:
+        deployment, raw_key = RotateDeploymentKeyUseCase(db, _repo(db)).execute(deployment_id)
+    except (TelemetryError, IntegrityError) as exc:
+        return _error(request, exc, "/businesses", db)
+    return _template(request, "key_reveal.html", {
+        "deployment": deployment,
+        "raw_key": raw_key,
+        "docengine_url": str(request.base_url).rstrip("/"),
+    })
+
+
+def _deployment_from_header(db: Session, raw_key: Optional[str]):
+    try:
+        return authenticate_deployment(_repo(db), raw_key)
+    except TelemetryAuthError as exc:
+        raise HTTPException(status_code=401, detail=str(exc)) from exc
+
+
+@app.post("/api/telemetry/heartbeat")
+def telemetry_heartbeat(
+    payload: TelemetryHeartbeatInput,
+    x_deployment_key: Optional[str] = Header(default=None, alias="X-Deployment-Key"),
+    db: Session = Depends(get_db),
+):
+    deployment = _deployment_from_header(db, x_deployment_key)
+    try:
+        record_heartbeat(_repo(db), db, deployment, payload)
+    except TelemetryError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return {
+        "ok": True,
+        "deployment_id": deployment.id,
+        "app_version": deployment.app_version,
+        "health_status": deployment.health_status,
+    }
+
+
+@app.post("/api/telemetry/logs", status_code=201)
+def telemetry_log(
+    payload: TelemetryLogInput,
+    x_deployment_key: Optional[str] = Header(default=None, alias="X-Deployment-Key"),
+    db: Session = Depends(get_db),
+):
+    deployment = _deployment_from_header(db, x_deployment_key)
+    try:
+        event = record_log(_repo(db), db, deployment, payload)
+    except TelemetryError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return {"ok": True, "event_id": event.id, "deployment_id": deployment.id}
+
+
+@app.get("/api/telemetry/state")
+def telemetry_state_api(
+    x_deployment_key: Optional[str] = Header(default=None, alias="X-Deployment-Key"),
+    db: Session = Depends(get_db),
+):
+    # Every telemetry read/write requires a deployment key. Aggregate state is
+    # available to an authenticated internal operator; raw keys are never returned.
+    _deployment_from_header(db, x_deployment_key)
+    return build_telemetry_state(_repo(db))
+
+
+@app.get("/monitoreo")
+def monitoring(request: Request):
+    # Telemetry is intentionally not rendered into this public HTML response.
+    # The browser asks for a deployment key and sends it only in the API header.
+    return _template(request, "monitoring.html", {"levels": LEVEL_LABELS})
 
 
 # ---- small JSON API -------------------------------------------------------

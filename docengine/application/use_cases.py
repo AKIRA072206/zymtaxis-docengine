@@ -171,6 +171,8 @@ class CreateDocumentDraftUseCase:
 
     def execute(self, data: DocumentInput):
         code = data.doc_type.value
+        if data.valid_until and data.valid_until < data.issue_date:
+            raise UseCaseError("La fecha de vigencia no puede ser anterior a la fecha de emisión.")
         issuer = self.repo.get_issuer(data.issuer_id)
         if issuer is None or not issuer.is_active:
             raise NotFoundError("El perfil de emisor no existe o está inactivo.")
@@ -219,11 +221,15 @@ class CreateDocumentDraftUseCase:
 
         counterparty = data.counterparty_name.strip()
         counterparty_id = data.counterparty_id.strip()
+        if counterparty_id and not validate_rif(counterparty_id):
+            raise UseCaseError("El C.I./RIF de la contraparte no tiene un formato válido.")
         if business is not None:
             counterparty = counterparty or business.trade_name
             counterparty_id = counterparty_id or business.tax_id
         if code in {DocType.RECEIPT.value, DocType.PAYOUT.value} and not counterparty:
             raise UseCaseError("Indique el nombre de la persona o contraparte.")
+        if code in {DocType.RECEIPT.value, DocType.PAYOUT.value} and not counterparty_id:
+            raise UseCaseError("Indique el C.I./RIF de la persona o contraparte.")
 
         payload = {
             "city": data.city.strip() or "San Felipe, Yaracuy",

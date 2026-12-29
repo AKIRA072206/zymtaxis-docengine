@@ -6,7 +6,7 @@ an issuer already exists; ``--reset`` is available for a disposable demo databas
 from __future__ import annotations
 
 import argparse
-from datetime import date, datetime, time, timezone
+from datetime import date, datetime, time, timedelta, timezone
 from pathlib import Path
 
 from sqlalchemy import delete
@@ -20,6 +20,7 @@ from docengine.application.schemas import (
     PaymentInput,
 )
 from docengine.application.snapshot import SnapshotService
+from docengine.application.telemetry import hash_deployment_key
 from docengine.application.use_cases import (
     CreateBusinessDeploymentUseCase,
     CreateDocumentDraftUseCase,
@@ -38,6 +39,7 @@ from .models import (
     AuditLog,
     Business,
     Deployment,
+    DeploymentEvent,
     Document,
     DocumentTemplate,
     IssuerProfile,
@@ -49,6 +51,8 @@ from .templates import CLAUSES, PHASES, template_definitions
 
 
 RATE = 940.77
+# Known key only for the disposable demo database. Rotate it before real use.
+DEMO_DEPLOYMENT_KEY = "demo-zymtaxis-key"
 
 
 def _dt(value: date) -> datetime:
@@ -78,7 +82,7 @@ def _freeze(repo: Repository, session: Session, document, status: str, issued_on
 def seed_database(session: Session, reset: bool = False) -> bool:
     repo = Repository(session)
     if reset:
-        for model in (Payment, AuditLog, Document, Deployment, Business, DocumentTemplate, IssuerProfile):
+        for model in (Payment, AuditLog, Document, DeploymentEvent, Deployment, Business, DocumentTemplate, IssuerProfile):
             session.execute(delete(model))
         session.commit()
         pdf_dir = Path(settings.pdf_dir)
@@ -167,6 +171,33 @@ def seed_database(session: Session, reset: bool = False) -> bool:
             installed_at=date(2026, 12, 20),
         ),
     )
+
+    # Demo telemetry: one fresh heartbeat and one stale deployment so the
+    # monitoring screen demonstrates both Online and Offline states.
+    now = datetime.now(timezone.utc)
+    ferretodo_dep.api_key_hash = hash_deployment_key(DEMO_DEPLOYMENT_KEY)
+    ferretodo_dep.last_heartbeat_at = now
+    ferretodo_dep.app_version = "1.4.2"
+    ferretodo_dep.health_status = "online"
+    la_esquina_dep.last_heartbeat_at = now - timedelta(minutes=10)
+    la_esquina_dep.app_version = "1.3.8"
+    la_esquina_dep.health_status = "offline"
+    repo.create_deployment_event(
+        deployment_id=ferretodo_dep.id, level="info", event_type="heartbeat",
+        message="Heartbeat recibido correctamente", metadata_json={"app_version": "1.4.2"},
+        created_at=now,
+    )
+    repo.create_deployment_event(
+        deployment_id=ferretodo_dep.id, level="security", event_type="key_rotation",
+        message="Clave de despliegue rotada desde el panel interno", metadata_json={"source": "demo"},
+        created_at=now - timedelta(minutes=2),
+    )
+    repo.create_deployment_event(
+        deployment_id=la_esquina_dep.id, level="error", event_type="heartbeat_timeout",
+        message="No se recibieron heartbeats durante los últimos 10 minutos", metadata_json={"timeout_minutes": 10},
+        created_at=now - timedelta(minutes=8),
+    )
+    session.commit()
 
     draft_use_case = CreateDocumentDraftUseCase(session, repo)
     adapter = get_pdf_adapter()

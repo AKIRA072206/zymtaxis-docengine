@@ -32,10 +32,10 @@ def default_logo_svg(issuer_name: str = "Zymtaxis") -> str:
     safe_name = escape(issuer_name, {'"': "&quot;"})
     return (
         '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" '
-        f'aria-label="{safe_name}"><rect width="64" height="64" rx="12" fill="#0B0B0C"/>'
-        '<path d="M14 15h36v8H31l19 18v8H14v-8h19L14 23z" fill="#D4AF37"/>'
-        f'<text x="32" y="52" text-anchor="middle" font-family="Arial" font-size="12" '
-        f'fill="#FFFFFF">{initial}</text></svg>'
+        f'aria-label="{safe_name}"><circle cx="32" cy="32" r="30" fill="#D4AF37"/>'
+        '<circle cx="32" cy="32" r="25" fill="#0B0B0C"/>'
+        f'<text x="32" y="41" text-anchor="middle" font-family="Arial" font-size="25" '
+        f'font-weight="bold" fill="#D4AF37">{initial}</text></svg>'
     )
 
 

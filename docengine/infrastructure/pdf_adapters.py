@@ -1,24 +1,45 @@
 """Pluggable A4 PDF adapters.
 
-WeasyPrint is the preferred HTML/CSS adapter when the host has cairo/pango.
-ReportLab is a pure-Python fallback so the same engine remains functional in
-minimal containers and CI sandboxes.  ``auto`` tries WeasyPrint and falls back
-without changing domain or persistence code.
+WeasyPrint is preferred when cairo/pango are available. ReportLab provides a
+pure-Python fallback with the same obsidian/gold visual language as the HTML
+templates. Both adapters consume the immutable document snapshot.
 """
 from __future__ import annotations
 
-import os
+from datetime import date, datetime
 from pathlib import Path
 from typing import Optional
 
 from docengine.config import settings
+from docengine.domain.enums import MODE_LABELS
 from docengine.domain.money import format_money
 
+from .branding import brand_parts
 
-class ReportLabPdfAdapter:
-    name = "reportlab"
 
-    def render(self, snapshot: dict, output_path: str) -> None:
+_NUMBER_LABELS = {
+    "receipt": "RECIBO N.º",
+    "certificate": "CONSTANCIA N.º",
+    "quote": "COTIZACIÓN N.º",
+    "methodology": "METODOLOGÍA N.º",
+    "payout": "EGRESO N.º",
+}
+
+
+def _date_es(value) -> str:
+    if value is None:
+        return "—"
+    if isinstance(value, (datetime, date)):
+        return value.strftime("%d/%m/%Y")
+    text = str(value)
+    try:
+        return datetime.fromisoformat(text.replace("Z", "+00:00")).strftime("%d/%m/%Y")
+    except ValueError:
+        return text
+
+
+class _ReportLabBuilder:
+    def __init__(self, snapshot: dict, output_path: str):
         from reportlab.lib.colors import HexColor
         from reportlab.lib.pagesizes import A4
         from reportlab.lib.utils import simpleSplit
@@ -26,7 +47,22 @@ class ReportLabPdfAdapter:
         from reportlab.pdfbase.ttfonts import TTFont
         from reportlab.pdfgen import canvas
 
-        regular, bold = "Helvetica", "Helvetica-Bold"
+        self.snapshot = snapshot
+        self.HexColor = HexColor
+        self.simpleSplit = simpleSplit
+        self.pdfmetrics = pdfmetrics
+        self.width, self.height = A4
+        self.margin = 42
+        self.content_width = self.width - self.margin * 2
+        self.c = canvas.Canvas(output_path, pagesize=A4)
+        self.c.setTitle(f"{snapshot['document']['correlative']} - Zymtaxis")
+        self.c.setAuthor(snapshot["issuer"]["name"])
+        self.obsidian = HexColor("#0B0B0C")
+        self.gold = HexColor("#D4AF37")
+        self.cream = HexColor("#FDF6DC")
+        self.grey = HexColor("#666666")
+        self.light_line = HexColor("#D8D8D8")
+        self.regular, self.bold = "Helvetica", "Helvetica-Bold"
         font_dir = Path("/usr/share/fonts/truetype/dejavu")
         regular_path = font_dir / "DejaVuSans.ttf"
         bold_path = font_dir / "DejaVuSans-Bold.ttf"
@@ -34,209 +70,252 @@ class ReportLabPdfAdapter:
             try:
                 pdfmetrics.registerFont(TTFont("DocEngineSans", str(regular_path)))
                 pdfmetrics.registerFont(TTFont("DocEngineSans-Bold", str(bold_path)))
-                regular, bold = "DocEngineSans", "DocEngineSans-Bold"
+                self.regular, self.bold = "DocEngineSans", "DocEngineSans-Bold"
             except Exception:
                 pass
+        self.brand_name, self.brand_subtitle = brand_parts(snapshot["issuer"]["name"])
+        self.y = self.height - 145
 
-        width, height = A4
-        c = canvas.Canvas(output_path, pagesize=A4)
-        c.setTitle(f"{snapshot['document']['correlative']} - Zymtaxis")
-        obsidian = HexColor("#0B0B0C")
-        gold = HexColor("#D4AF37")
-        emerald = HexColor("#10B981")
-        grey = HexColor("#5f6368")
-        light = HexColor("#f4f4f4")
-        margin = 42
-        text_width = width - margin * 2
-        y = height - 42
-
-        def footer():
-            c.setStrokeColor(HexColor("#d5d5d5"))
-            c.line(margin, 40, width - margin, 40)
-            c.setFont(regular, 7)
-            c.setFillColor(grey)
-            c.drawString(margin, 28, "DOCUMENTO NO FISCAL · CONTROL INTERNO")
-            c.drawRightString(width - margin, 28, f"Plantilla {snapshot['template']['code']} v{snapshot['template']['version']} · {snapshot.get('hash', '')[:12]}")
-
-        def new_page(continuation: bool = False):
-            nonlocal y
-            footer()
-            c.showPage()
-            y = height - 48
-            c.setFillColor(obsidian)
-            c.rect(0, height - 58, width, 58, fill=1, stroke=0)
-            c.setFillColor(HexColor("#ffffff"))
-            c.setFont(bold, 13)
-            c.drawString(margin, height - 35, "ZYMTAXIS TECH SOLUTIONS")
-            c.setFillColor(gold)
-            c.setFont(regular, 8)
-            c.drawRightString(width - margin, height - 35, f"{snapshot['document']['correlative']} (continuación)")
-            y = height - 82
-
-        def wrapped(text: str, x: float, y_pos: float, max_width: float, size: int = 9,
-                    font: str = regular, color=obsidian, leading: int = 12) -> float:
-            c.setFont(font, size)
-            c.setFillColor(color)
-            lines = simpleSplit(str(text or ""), font, size, max_width)
-            for line in lines:
-                if y_pos < 65:
-                    new_page(True)
-                    y_pos = y
-                c.drawString(x, y_pos, line)
-                y_pos -= leading
-            return y_pos
-
-        def heading(text: str):
-            nonlocal y
-            if y < 105:
-                new_page(True)
-            c.setFillColor(obsidian)
-            c.setFont(bold, 10)
-            c.drawString(margin, y, text.upper())
-            c.setStrokeColor(gold)
-            c.setLineWidth(1.5)
-            c.line(margin, y - 5, width - margin, y - 5)
-            y -= 20
-
-        # Header band.
-        c.setFillColor(obsidian)
-        c.rect(0, height - 112, width, 112, fill=1, stroke=0)
-        c.setFillColor(gold)
-        c.rect(0, height - 117, width, 5, fill=1, stroke=0)
-        c.setFillColor(HexColor("#ffffff"))
-        c.setFont(bold, 22)
-        c.drawString(margin, height - 55, "ZYMTAXIS")
-        c.setFillColor(gold)
-        c.setFont(regular, 9)
-        c.drawString(margin, height - 72, "T E C H   S O L U T I O N S")
-        c.setFillColor(HexColor("#ffffff"))
-        c.setFont(bold, 14)
+    def header(self) -> float:
+        c, w, h, m = self.c, self.width, self.height, self.margin
+        c.setFillColor(self.obsidian)
+        c.rect(0, h - 120, w, 120, fill=1, stroke=0)
+        c.setFillColor(self.gold)
+        c.rect(0, h - 125, w, 5, fill=1, stroke=0)
+        # Circular gold/black issuer mark.
+        c.setFillColor(self.gold)
+        c.circle(m + 22, h - 55, 22, fill=1, stroke=0)
+        c.setFillColor(self.obsidian)
+        c.circle(m + 22, h - 55, 18, fill=1, stroke=0)
+        c.setFillColor(self.gold)
+        c.setFont(self.bold, 20)
+        c.drawCentredString(m + 22, h - 62, self.snapshot["issuer"]["name"][:1].upper() or "Z")
+        c.setFillColor(self.HexColor("#FFFFFF"))
+        c.setFont(self.bold, 18)
+        c.drawString(m + 55, h - 49, self.brand_name)
+        c.setFillColor(self.gold)
+        c.setFont(self.regular, 8)
+        c.drawString(m + 55, h - 67, self.brand_subtitle)
         title = {
             "receipt": "RECIBO DE PAGO", "certificate": "CONSTANCIA DE SERVICIOS",
             "quote": "COTIZACIÓN", "methodology": "METODOLOGÍA DE TRABAJO",
             "payout": "COMPROBANTE DE EGRESO",
-        }.get(snapshot["document"]["doc_type"], "DOCUMENTO")
-        c.drawRightString(width - margin, height - 50, title)
-        c.setFont(regular, 8)
-        c.drawRightString(width - margin, height - 68, "DOCUMENTO NO FISCAL")
-        y = height - 145
+        }.get(self.snapshot["document"]["doc_type"], "DOCUMENTO")
+        c.setFillColor(self.HexColor("#FFFFFF"))
+        c.setFont(self.bold, 13)
+        c.drawRightString(w - m, h - 43, title)
+        c.setFillColor(self.gold)
+        c.setFont(self.regular, 8)
+        c.drawRightString(w - m, h - 61, "DOCUMENTO NO FISCAL")
+        c.setFillColor(self.HexColor("#EEEEEE"))
+        c.setFont(self.regular, 7)
+        issuer = self.snapshot["issuer"]
+        c.drawRightString(w - m, h - 79, f"RIF: {issuer['tax_id']} | Representante: {issuer['legal_rep']}")
+        return h - 145
 
-        doc = snapshot["document"]
-        payload = snapshot["payload"]
-        computed = snapshot["computed"]
-        issuer = snapshot["issuer"]
-        c.setFont(regular, 9)
-        c.setFillColor(obsidian)
-        c.drawString(margin, y, f"Correlativo: {doc['correlative']}")
-        c.drawCentredString(width / 2, y, f"Ciudad: {payload.get('city', '')}")
-        c.drawRightString(width - margin, y, f"Fecha: {payload.get('issue_date', '')}")
-        y -= 22
-        c.setFont(regular, 8)
-        c.setFillColor(grey)
-        c.drawString(margin, y, f"Emisor: {issuer['name']} · RIF: {issuer['tax_id']} · Rep. {issuer['legal_rep']}")
-        y -= 25
+    def footer(self) -> None:
+        c, w, m = self.c, self.width, self.margin
+        payload = self.snapshot["payload"]
+        note = payload.get("notes") or "Control interno"
+        c.setStrokeColor(self.light_line)
+        c.line(m, 40, w - m, 40)
+        c.setFillColor(self.grey)
+        c.setFont(self.regular, 7)
+        lines = self.simpleSplit(f"DOCUMENTO NO FISCAL - {note}", self.regular, 7, self.content_width)
+        y = 28
+        for line in lines[-2:]:
+            c.drawCentredString(w / 2, y, line)
+            y -= 9
 
-        heading("Emisor y destinatario")
-        c.setFont(regular, 9)
-        c.setFillColor(obsidian)
-        counterparty = payload.get("counterparty_name") or (snapshot.get("business") or {}).get("trade_name", "—")
-        counterparty_id = payload.get("counterparty_id") or (snapshot.get("business") or {}).get("tax_id", "—")
-        y = wrapped(f"Recibí de /Contraparte: {counterparty}", margin, y, text_width, 9, regular, obsidian, 13)
-        y = wrapped(f"C.I./RIF: {counterparty_id}", margin, y, text_width, 9, regular, obsidian, 13)
+    def new_page(self) -> None:
+        self.footer()
+        self.c.showPage()
+        self.y = self.header()
+
+    def ensure(self, space: float) -> None:
+        if self.y - space < 55:
+            self.new_page()
+
+    def wrapped(self, text: str, x: float, y: float, width: float, size: int = 9,
+                font: Optional[str] = None, color=None, leading: int = 12) -> float:
+        font = font or self.regular
+        color = color or self.obsidian
+        self.c.setFont(font, size)
+        self.c.setFillColor(color)
+        for line in self.simpleSplit(str(text or ""), font, size, width):
+            if y < 60:
+                self.new_page()
+                y = self.y
+            self.c.drawString(x, y, line)
+            y -= leading
+        return y
+
+    def heading(self, text: str, y: float) -> float:
+        self.ensure(35)
+        self.c.setFillColor(self.obsidian)
+        self.c.setFont(self.bold, 10)
+        self.c.drawString(self.margin, y, text.upper())
+        self.c.setStrokeColor(self.gold)
+        self.c.setLineWidth(1.2)
+        self.c.line(self.margin, y - 5, self.width - self.margin, y - 5)
+        return y - 20
+
+    def meta(self, y: float) -> float:
+        self.ensure(48)
+        c = self.c
+        c.setStrokeColor(self.light_line)
+        c.rect(self.margin, y - 34, self.content_width, 34, fill=0, stroke=1)
+        doc = self.snapshot["document"]
+        payload = self.snapshot["payload"]
+        columns = [
+            (_NUMBER_LABELS.get(doc["doc_type"], "DOCUMENTO N.º"), doc["correlative"]),
+            ("CIUDAD", payload.get("city", "")),
+            ("FECHA", _date_es(payload.get("issue_date"))),
+        ]
+        widths = [0.40, 0.30, 0.30]
+        x = self.margin
+        for (label, value), fraction in zip(columns, widths):
+            c.setFillColor(self.grey)
+            c.setFont(self.regular, 7)
+            c.drawString(x + 8, y - 11, label)
+            c.setFillColor(self.obsidian)
+            c.setFont(self.bold, 8)
+            c.drawString(x + 8, y - 25, str(value))
+            x += self.content_width * fraction
+        return y - 48
+
+    def details(self, y: float) -> float:
+        doc = self.snapshot["document"]
+        payload = self.snapshot["payload"]
+        business = self.snapshot.get("business")
+        deployment = self.snapshot.get("deployment")
+        name = payload.get("counterparty_name") or (business or {}).get("trade_name", "—")
+        if business and business.get("trade_name") and business["trade_name"] != name:
+            name = f"{name} ({business['trade_name']})"
+        label = "Recibí de:" if doc["doc_type"] in {"receipt", "payout"} else "Cliente:"
+        lines = [(label, name), ("C.I./RIF:", payload.get("counterparty_id") or (business or {}).get("tax_id", "—"))]
         if payload.get("destination"):
-            y = wrapped(f"Destino: {payload['destination']}", margin, y, text_width, 9, regular, obsidian, 13)
-        if snapshot.get("business"):
-            y = wrapped(f"Negocio: {snapshot['business']['legal_name']} ({snapshot['business']['trade_name']})", margin, y, text_width, 9, regular, obsidian, 13)
-        if snapshot.get("deployment"):
-            dep = snapshot["deployment"]
-            y = wrapped(f"Sistema: {dep['product_name']} · {dep['mode']} · Mensualidad ${dep['monthly_fee_usd']:.2f}", margin, y, text_width, 9, regular, obsidian, 13)
-        y -= 8
+            lines.append(("Destino:", payload["destination"]))
+        if deployment:
+            lines.append(("Sistema:", f"{deployment['product_name']} · {MODE_LABELS.get(deployment['mode'], deployment['mode'])}"))
+        for label_text, value in lines:
+            self.ensure(16)
+            y = self.wrapped(f"{label_text} {value}", self.margin, y, self.content_width, 9, leading=13)
+        return y - 8
 
-        # Amount highlight box.
-        if y < 190:
-            new_page(True)
-        box_height = 70
-        c.setFillColor(obsidian)
-        c.rect(margin, y - box_height + 12, text_width, box_height, fill=1, stroke=0)
-        c.setFillColor(gold)
-        c.rect(margin, y - box_height + 12, 5, box_height, fill=1, stroke=0)
-        c.setFont(regular, 8)
-        c.drawString(margin + 15, y - 2, "LA CANTIDAD DE")
-        c.setFont(bold, 19)
-        c.drawString(margin + 15, y - 24, computed["formatted_total"])
-        c.setFont(regular, 8)
-        c.setFillColor(HexColor("#eeeeee"))
-        words = simpleSplit(computed["amount_words"], regular, 8, text_width - 30)
-        wy = y - 40
-        for line in words[:2]:
-            c.drawString(margin + 15, wy, line)
-            wy -= 10
-        c.setFillColor(gold)
-        c.drawString(margin + 15, y - box_height + 20, f"{computed['formatted_usd']}  ·  {computed['formatted_ves']}  ·  {computed['exchange_rate_label']}")
-        y -= box_height + 10
-
-        if doc["doc_type"] == "methodology":
-            heading("Etapas de trabajo")
-            for index, phase in enumerate(payload.get("phases", []), 1):
-                if y < 90:
-                    new_page(True)
-                y = wrapped(f"{index}. {phase}", margin, y, text_width, 9, regular, obsidian, 13)
-                y -= 3
-            heading("Términos y condiciones del servicio")
-            for index, clause in enumerate(payload.get("clauses", []), 1):
-                if y < 90:
-                    new_page(True)
-                y = wrapped(f"{index}. {clause}", margin, y, text_width, 8, regular, obsidian, 11)
-                y -= 3
+    def amount(self, y: float) -> float:
+        self.ensure(105)
+        computed = self.snapshot["computed"]
+        doc = self.snapshot["document"]
+        if doc["currency"] == "USD":
+            pair = f"{computed['formatted_usd']} / {computed['formatted_ves']}"
         else:
-            heading("Detalle del servicio")
-            items = payload.get("items", [])
-            if items:
-                c.setFillColor(obsidian)
-                c.rect(margin, y - 15, text_width, 18, fill=1, stroke=0)
-                c.setFillColor(HexColor("#ffffff"))
-                c.setFont(bold, 8)
-                c.drawString(margin + 7, y - 9, "DESCRIPCION")
-                c.drawRightString(width - margin - 7, y - 9, "MONTO")
-                y -= 25
-                for item in items:
-                    description_lines = simpleSplit(item["description"], regular, 9, text_width - 125)
-                    row_height = max(20, len(description_lines) * 12 + 8)
-                    if y - row_height < 65:
-                        new_page(True)
-                    start_y = y
-                    c.setFont(regular, 9)
-                    c.setFillColor(obsidian)
-                    for index, line in enumerate(description_lines):
-                        c.drawString(margin + 7, start_y - index * 12, line)
-                    amount = computed["formatted_total"] if len(items) == 1 else (
-                        format_money(item["amount"], doc["currency"])
-                    )
-                    c.drawRightString(width - margin - 7, start_y, amount)
-                    c.setStrokeColor(HexColor("#e2e2e2"))
-                    c.line(margin, start_y - row_height + 4, width - margin, start_y - row_height + 4)
-                    y = start_y - row_height
-                c.setFillColor(light)
-                c.rect(margin, y - 17, text_width, 20, fill=1, stroke=0)
-                c.setFillColor(obsidian)
-                c.setFont(bold, 9)
-                c.drawString(margin + 7, y - 10, "TOTAL")
-                c.drawRightString(width - margin - 7, y - 10, computed["formatted_total"])
-                y -= 30
-            else:
-                y = wrapped(payload.get("notes") or "Sin líneas de detalle.", margin, y, text_width, 9)
+            pair = f"{computed['formatted_ves']} / {computed['formatted_usd']}"
+        box_height = 88
+        c = self.c
+        c.setFillColor(self.cream)
+        c.setStrokeColor(self.gold)
+        c.setLineWidth(1)
+        c.rect(self.margin, y - box_height, self.content_width, box_height, fill=1, stroke=1)
+        c.setFillColor(self.HexColor("#8A6D12"))
+        c.setFont(self.bold, 8)
+        c.drawString(self.margin + 14, y - 16, "LA CANTIDAD DE")
+        pair_size = 17 if self.pdfmetrics.stringWidth(pair, self.bold, 17) <= self.content_width - 28 else 13
+        c.setFillColor(self.obsidian)
+        c.setFont(self.bold, pair_size)
+        c.drawString(self.margin + 14, y - 39, pair)
+        words = f"{computed['amount_words']} ({computed['exchange_rate_label']})"
+        c.setFillColor(self.HexColor("#373127"))
+        c.setFont(self.regular, 8)
+        line_y = y - 57
+        for line in self.simpleSplit(words, self.regular, 8, self.content_width - 28)[:2]:
+            c.drawString(self.margin + 14, line_y, line)
+            line_y -= 10
+        return y - box_height - 14
 
-        if payload.get("form_of_payment") or payload.get("reference"):
-            heading("Forma de pago")
-            y = wrapped(f"Método: {payload.get('form_of_payment') or '—'}    Referencia: {payload.get('reference') or '—'}", margin, y, text_width, 9)
-        if payload.get("valid_until"):
-            y = wrapped(f"Válida hasta: {payload['valid_until']}", margin, y - 5, text_width, 9, regular, grey)
-        if payload.get("notes"):
-            heading("Notas")
-            y = wrapped(payload["notes"], margin, y, text_width, 8, regular, grey, 11)
+    def items(self, y: float) -> float:
+        payload = self.snapshot["payload"]
+        items = payload.get("items", [])
+        if not items:
+            return y
+        y = self.heading("Detalle del servicio", y)
+        doc = self.snapshot["document"]
+        for item in items:
+            lines = self.simpleSplit(item["description"], self.regular, 9, self.content_width - 125)
+            row_height = max(22, len(lines) * 12 + 8)
+            self.ensure(row_height)
+            start = self.y
+            c = self.c
+            c.setStrokeColor(self.light_line)
+            c.rect(self.margin, start - row_height, self.content_width, row_height, fill=0, stroke=1)
+            c.setFillColor(self.obsidian)
+            c.setFont(self.regular, 9)
+            for index, line in enumerate(lines):
+                c.drawString(self.margin + 8, start - 14 - index * 12, line)
+            amount = format_money(item["amount"], doc["currency"])
+            c.drawRightString(self.width - self.margin - 8, start - 14, amount)
+            self.y = start - row_height
+        return self.y - 10
 
-        footer()
-        c.save()
+    def payment(self, y: float) -> float:
+        payload = self.snapshot["payload"]
+        if not payload.get("form_of_payment") and not payload.get("reference"):
+            return y
+        self.ensure(55)
+        c = self.c
+        c.setStrokeColor(self.light_line)
+        c.rect(self.margin, y - 43, self.content_width, 43, fill=0, stroke=1)
+        midpoint = self.margin + self.content_width * 0.58
+        c.setFillColor(self.grey)
+        c.setFont(self.regular, 7)
+        c.drawString(self.margin + 9, y - 13, "FORMA DE PAGO:")
+        c.drawString(midpoint + 9, y - 13, "REFERENCIA:")
+        c.setFillColor(self.obsidian)
+        c.setFont(self.regular, 8)
+        method_lines = self.simpleSplit(payload.get("form_of_payment") or "—", self.regular, 8, self.content_width * 0.52)
+        reference_lines = self.simpleSplit(payload.get("reference") or "—", self.regular, 8, self.content_width * 0.38)
+        for index, line in enumerate(method_lines[:2]):
+            c.drawString(self.margin + 9, y - 27 - index * 9, line)
+        for index, line in enumerate(reference_lines[:2]):
+            c.drawString(midpoint + 9, y - 27 - index * 9, line)
+        return y - 55
+
+    def methodology(self, y: float) -> float:
+        payload = self.snapshot["payload"]
+        y = self.heading("Etapas de trabajo", y)
+        for index, phase in enumerate(payload.get("phases", []), 1):
+            y = self.wrapped(f"{index}. {phase}", self.margin, y, self.content_width, 9, leading=13)
+            y -= 4
+        y = self.heading("Términos y condiciones del servicio", y)
+        for index, clause in enumerate(payload.get("clauses", []), 1):
+            y = self.wrapped(f"{index}. {clause}", self.margin, y, self.content_width, 8, leading=11)
+            y -= 4
+        return y
+
+    def render(self) -> None:
+        self.y = self.header()
+        self.y = self.meta(self.y)
+        self.y = self.details(self.y)
+        if self.snapshot["document"]["doc_type"] == "methodology":
+            self.y = self.methodology(self.y)
+        else:
+            self.y = self.amount(self.y)
+            self.y = self.items(self.y)
+            self.y = self.payment(self.y)
+            if self.snapshot["payload"].get("valid_until"):
+                self.y = self.wrapped(
+                    f"Válida hasta: {_date_es(self.snapshot['payload']['valid_until'])}",
+                    self.margin, self.y - 4, self.content_width, 8, color=self.grey,
+                )
+        self.footer()
+        self.c.save()
+
+
+class ReportLabPdfAdapter:
+    name = "reportlab"
+
+    def render(self, snapshot: dict, output_path: str) -> None:
+        _ReportLabBuilder(snapshot, output_path).render()
 
 
 class WeasyPrintPdfAdapter:
@@ -250,8 +329,6 @@ class WeasyPrintPdfAdapter:
 
 
 class AutoPdfAdapter:
-    """Try the configured backend, with a safe fallback for minimal hosts."""
-
     def __init__(self, backend: Optional[str] = None):
         self.backend = backend or settings.pdf_backend
         self._weasy: Optional[WeasyPrintPdfAdapter] = None
@@ -279,8 +356,6 @@ class AutoPdfAdapter:
         try:
             self.weasy.render(snapshot, output_path)
         except Exception:
-            # Missing system libraries are expected in some development
-            # sandboxes; ReportLab keeps the MVP fully functional there.
             self.report.render(snapshot, output_path)
 
 

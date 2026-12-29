@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Clave de despliegue · Zymtaxis DocEngine{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div><div class="eyebrow">Seguridad / Rotación de clave</div><h1>Clave generada una sola vez</h1><p class="subtitle">{{ deployment.product_name }} · {{ deployment.business.trade_name if deployment.business else 'Despliegue' }}</p></div>
+  <a class="button ghost" href="/businesses/{{ deployment.business_id }}">← Volver al negocio</a>
+</div>
+<div class="notice error"><strong>Guarda esta clave ahora.</strong> Por seguridad no se vuelve a mostrar y solo se conserva su hash SHA-256 en la base de datos.</div>
+<section class="card">
+  <div class="card-header"><h2>Variables para la instalación del cliente</h2><span class="muted">Copiar en el entorno del servidor</span></div>
+  <pre id="deployment-env">DOCENGINE_URL={{ docengine_url }}
+DEPLOYMENT_KEY={{ raw_key }}</pre>
+  <div class="actions"><button class="button primary" type="button" onclick="navigator.clipboard.writeText(document.getElementById('deployment-env').textContent)">Copiar variables</button><a class="button" href="/monitoreo">Abrir monitoreo</a></div>
+</section>
+<section class="card"><h2>Prueba rápida</h2><p class="muted">El heartbeat, los logs y el estado requieren el header <code>X-Deployment-Key</code>. Para abrir <a href="/monitoreo">Monitoreo</a>, pega esta misma clave una vez en el formulario; no se almacena en el navegador.</p><pre>curl -X POST '{{ docengine_url }}/api/telemetry/heartbeat' \\
+  -H 'Content-Type: application/json' \\
+  -H 'X-Deployment-Key: {{ raw_key }}' \\
+  -d '{"app_version":"1.0.0","status":"online"}'</pre></section>
+{% endblock %}

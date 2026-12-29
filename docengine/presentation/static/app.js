@@ -35,6 +35,8 @@
       <input name="item_amount_${index}" class="item-amount" type="number" min="0" step="0.01" placeholder="0,00" value="${amount}" required>
       <button type="button" class="icon-button remove-item" title="Quitar línea">×</button>`;
     container.appendChild(row);
+    const itemRequired = ['receipt', 'quote', 'payout'].includes($('#doc_type')?.value);
+    row.querySelectorAll('input').forEach(input => { input.required = itemRequired; });
     row.querySelector('.remove-item').addEventListener('click', () => { row.remove(); recalculateItems(); });
     row.querySelector('.item-amount').addEventListener('input', recalculateItems);
     recalculateItems();
@@ -50,6 +52,26 @@
     // browser's required-field validation while methodology is selected.
     if (itemsSection) {
       $$('input, button, select, textarea', itemsSection).forEach(control => { control.disabled = methodology; });
+    }
+    const setRequired = (selector, required) => {
+      const control = $(selector);
+      if (control) control.required = required;
+    };
+    const setMarker = (selector, visible) => {
+      const marker = $(selector);
+      if (marker) marker.textContent = visible ? '*' : '';
+    };
+    const needsCounterparty = ['receipt', 'payout'].includes(type);
+    const needsItems = ['receipt', 'quote', 'payout'].includes(type) && !methodology;
+    setRequired('#business_id', type !== 'payout');
+    setRequired('#counterparty_name', needsCounterparty);
+    setRequired('#counterparty_id', needsCounterparty);
+    setMarker('#business-required', type !== 'payout');
+    setMarker('#counterparty-required', needsCounterparty);
+    setMarker('#counterparty-id-required', needsCounterparty);
+    setMarker('#items-required', needsItems);
+    if (itemsSection) {
+      $$('.item-description, .item-amount', itemsSection).forEach(input => { input.required = needsItems; });
     }
     if (type === 'payout') {
       const business = $('#business_id');

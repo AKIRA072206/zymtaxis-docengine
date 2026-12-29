@@ -5,6 +5,7 @@ from datetime import date
 import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
+from sqlalchemy.pool import StaticPool
 
 from docengine.application.schemas import DocumentInput, LineItemInput
 from docengine.domain.enums import Currency, DocType
@@ -15,7 +16,9 @@ from docengine.infrastructure.templates import template_definitions
 
 @pytest.fixture()
 def session():
-    engine = create_engine("sqlite:///:memory:", connect_args={"check_same_thread": False})
+    engine = create_engine(
+        "sqlite:///:memory:", connect_args={"check_same_thread": False}, poolclass=StaticPool
+    )
     Base.metadata.create_all(engine)
     with Session(engine, expire_on_commit=False) as db:
         yield db

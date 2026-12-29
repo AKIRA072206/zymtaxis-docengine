@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from datetime import date
-from typing import Optional
+from typing import Literal, Optional
 
 from pydantic import BaseModel, Field, field_validator
 
@@ -85,3 +85,16 @@ class PaymentInput(BaseModel):
     # Used only when registering a standalone payment without a document.
     exchange_rate: float = Field(default=940.77, gt=0)
     paid_at: Optional[date] = None
+
+
+class TelemetryHeartbeatInput(BaseModel):
+    app_version: str = Field(min_length=1, max_length=80)
+    status: Optional[Literal["online", "offline", "degraded", "unknown"]] = None
+    metadata: dict = Field(default_factory=dict)
+
+
+class TelemetryLogInput(BaseModel):
+    level: Literal["info", "warn", "security", "error"]
+    event_type: str = Field(min_length=1, max_length=120)
+    message: str = Field(min_length=1, max_length=2000)
+    metadata: dict = Field(default_factory=dict)

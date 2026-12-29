@@ -3,33 +3,34 @@
 {% block content %}
 <div class="page-heading">
   <div><div class="eyebrow">Generador dinámico / A4</div><h1>Nuevo documento</h1><p class="subtitle">Configura el negocio, el despliegue y las líneas de detalle. El correlativo se asigna al guardar el borrador.</p></div>
-  <a class="button ghost" href="/businesses">← Volver a cartera</a>
+  <div class="actions"><a class="button" href="/businesses/new">+ Nuevo negocio</a><a class="button ghost" href="/businesses">← Volver a cartera</a></div>
 </div>
 <div class="notice">Los documentos internos son <strong>no fiscales</strong>. Al emitir se congelará el snapshot, la versión de plantilla y el hash SHA-256.</div>
 <form method="post" action="/documents/preview" class="card">
+  <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
   <div class="form-section-title">01 · Emisor, cliente y plantilla</div>
   <div class="form-grid">
-    <div class="field"><label for="issuer_id">Emisor</label><select id="issuer_id" name="issuer_id" required>{% for issuer in issuers %}<option value="{{ issuer.id }}" {{ 'selected' if issuer.id == default_issuer_id else '' }}>{{ issuer.name }} · {{ issuer.tax_id }}</option>{% endfor %}</select></div>
-    <div class="field"><label for="doc_type">Tipo de documento</label><select id="doc_type" name="doc_type" required>{% for code, label in doc_types.items() %}<option value="{{ code }}" {{ 'selected' if code == selected_type else '' }}>{{ label }}</option>{% endfor %}</select></div>
-    <div class="field"><label for="business_id">Negocio cliente</label><select id="business_id" name="business_id"><option value="">— Sin cliente (solo egresos) —</option>{% for b in businesses %}<option value="{{ b.id }}" {{ 'selected' if b.id == selected_business_id else '' }}>{{ b.trade_name }} · {{ b.tax_id }}</option>{% endfor %}</select><div class="field-hint">Obligatorio para recibos, cotizaciones, constancias y metodología.</div></div>
-    <div class="field"><label for="deployment_id">Despliegue / sistema</label><select id="deployment_id" name="deployment_id"><option value="">— Sin despliegue —</option>{% for d in deployments %}<option value="{{ d.id }}" {{ 'selected' if d.id == selected_deployment_id else '' }}>{{ d.product_name }} · {{ d.business.trade_name }} · {{ d.mode|upper }}</option>{% endfor %}</select></div>
+    <div class="field"><label for="issuer_id">Emisor <span class="required">*</span></label><select id="issuer_id" name="issuer_id" required>{% for issuer in issuers %}<option value="{{ issuer.id }}" {{ 'selected' if issuer.id == default_issuer_id else '' }}>{{ issuer.name }} · {{ issuer.tax_id }}</option>{% endfor %}</select></div>
+    <div class="field"><label for="doc_type">Tipo de documento <span class="required">*</span></label><select id="doc_type" name="doc_type" required>{% for code, label in doc_types.items() %}<option value="{{ code }}" {{ 'selected' if code == selected_type else '' }}>{{ label }}</option>{% endfor %}</select></div>
+    <div class="field"><label for="business_id">Negocio cliente <span id="business-required" class="required">{{ '' if selected_type == 'payout' else '*' }}</span></label><select id="business_id" name="business_id"><option value="">— Sin cliente (solo egresos) —</option>{% for b in businesses %}<option value="{{ b.id }}" {{ 'selected' if b.id == selected_business_id else '' }}>{{ b.trade_name }} · {{ b.tax_id }}</option>{% endfor %}</select><div class="field-hint">Obligatorio para recibos, cotizaciones, constancias y metodología.</div></div>
+    <div class="field"><label for="deployment_id">Despliegue / sistema</label><select id="deployment_id" name="deployment_id"><option value="">— Sin despliegue —</option>{% for d in deployments %}<option value="{{ d.id }}" {{ 'selected' if d.id == selected_deployment_id else '' }}>{{ d.product_name }} · {{ d.business.trade_name }} · {{ d.mode|mode_label }}</option>{% endfor %}</select></div>
     <div class="field"><label for="template_id">Versión de plantilla</label><select id="template_id" name="template_id">{% for t in templates %}<option value="{{ t.id }}" data-code="{{ t.code }}" {{ 'selected' if t.id == default_template_id else '' }}>{{ t.code|upper }} · v{{ t.version }}</option>{% endfor %}</select><div class="field-hint">La versión elegida quedará congelada en el snapshot.</div></div>
     <div class="field"><label for="correlative_suggested">Correlativo sugerido</label><input id="correlative_suggested" value="{{ suggested }}" readonly><div class="field-hint">Se valida nuevamente contra la base al crear el borrador.</div></div>
   </div>
 
   <div class="form-section-title">02 · Fecha, moneda y contraparte</div>
   <div class="form-grid">
-    <div class="field"><label for="issue_date">Fecha de emisión</label><input id="issue_date" name="issue_date" type="date" value="{{ today }}" required></div>
-    <div class="field"><label for="city">Ciudad</label><input id="city" name="city" value="San Felipe, Yaracuy" required></div>
-    <div class="field"><label for="currency">Moneda del documento</label><select id="currency" name="currency"><option value="USD" selected>USD · Dólares</option><option value="VES">VES · Bolivares</option></select></div>
-    <div class="field"><label for="exchange_rate">Tasa VES / USD</label><input id="exchange_rate" name="exchange_rate" type="number" min="0.000001" step="0.01" value="{{ default_rate }}" required><div class="field-hint">Referencia BCV usada para la conversión automática.</div></div>
-    <div class="field"><label for="counterparty_name">Recibí de / contraparte</label><input id="counterparty_name" name="counterparty_name" placeholder="Nombre de la persona o colaborador"></div>
-    <div class="field"><label for="counterparty_id">C.I. / RIF de la contraparte</label><input id="counterparty_id" name="counterparty_id" placeholder="V-00000000-0"></div>
+    <div class="field"><label for="issue_date">Fecha de emisión <span class="required">*</span></label><input id="issue_date" name="issue_date" type="date" value="{{ today }}" required></div>
+    <div class="field"><label for="city">Ciudad <span class="required">*</span></label><input id="city" name="city" value="San Felipe, Yaracuy" required></div>
+    <div class="field"><label for="currency">Moneda del documento <span class="required">*</span></label><select id="currency" name="currency" required><option value="USD" selected>USD · Dólares</option><option value="VES">VES · Bolivares</option></select></div>
+    <div class="field"><label for="exchange_rate">Tasa VES / USD <span class="required">*</span></label><input id="exchange_rate" name="exchange_rate" type="number" min="0.000001" step="0.01" value="{{ default_rate }}" required><div class="field-hint">Referencia BCV usada para la conversión automática.</div></div>
+    <div class="field"><label for="counterparty_name">Recibí de / contraparte <span id="counterparty-required" class="required">{{ '*' if selected_type in ['receipt','payout'] else '' }}</span></label><input id="counterparty_name" name="counterparty_name" placeholder="Nombre de la persona o colaborador"></div>
+    <div class="field"><label for="counterparty_id">C.I. / RIF de la contraparte <span id="counterparty-id-required" class="required">{{ '*' if selected_type in ['receipt','payout'] else '' }}</span></label><input id="counterparty_id" name="counterparty_id" placeholder="V-00000000-0"></div>
     <div class="field full"><label for="destination">Destino / titularidad temporal</label><input id="destination" name="destination" placeholder="Ej. Jesús Perdomo - Banco Mercantil"></div>
   </div>
 
   <div id="items-section">
-    <div class="form-section-title">03 · Detalle y cálculo automático</div>
+    <div class="form-section-title">03 · Detalle y cálculo automático <span id="items-required" class="required">{{ '*' if selected_type in ['receipt','quote','payout'] else '' }}</span></div>
     <div id="items">
       <div class="item-row"><input class="item-description" name="item_description_1" placeholder="Descripción del servicio" required><input class="item-amount" name="item_amount_1" type="number" min="0" step="0.01" placeholder="0,00" required><button type="button" class="icon-button remove-item" title="Quitar línea">×</button></div>
     </div>

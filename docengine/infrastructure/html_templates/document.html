@@ -7,38 +7,41 @@
     @page { size: A4; margin: 0; }
     * { box-sizing: border-box; }
     body { margin: 0; background: #e9ecef; color: #17191c; font-family: Arial, Helvetica, sans-serif; }
-    .document-page { width: 210mm; min-height: 297mm; margin: 18px auto; background: #fff; padding: 16mm 15mm 14mm; position: relative; box-shadow: 0 8px 30px #0002; }
-    .header { background: #0B0B0C; color: #fff; padding: 18px 20px; display: flex; justify-content: space-between; align-items: center; border-bottom: 5px solid #D4AF37; }
-    .brand { display: flex; align-items: center; gap: 12px; }
-    .brand svg { width: 46px; height: 46px; }
-    .brand-name { font-size: 22px; font-weight: 800; letter-spacing: 1px; }
-    .brand-sub { color: #D4AF37; font-size: 10px; letter-spacing: 3px; margin-top: 3px; }
-    .doc-title { text-align: right; }
-    .doc-title h1 { font-size: 18px; margin: 0 0 7px; text-transform: uppercase; }
-    .badge { display: inline-block; padding: 4px 8px; border: 1px solid #D4AF37; color: #D4AF37; font-size: 9px; font-weight: bold; letter-spacing: .7px; }
-    .meta { display: flex; justify-content: space-between; gap: 15px; padding: 14px 0; border-bottom: 1px solid #d9d9d9; font-size: 11px; }
-    .meta strong { color: #0B0B0C; }
-    .section { margin-top: 18px; }
-    .section h2 { color: #0B0B0C; font-size: 12px; letter-spacing: 1px; text-transform: uppercase; border-bottom: 2px solid #D4AF37; padding-bottom: 5px; margin: 0 0 10px; }
-    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 22px; font-size: 11px; line-height: 1.45; }
-    .label { color: #666; font-size: 9px; text-transform: uppercase; letter-spacing: .6px; }
-    .amount-box { margin-top: 18px; padding: 15px 18px; background: #0B0B0C; color: #fff; border-left: 6px solid #D4AF37; }
-    .amount-box .amount-label { color: #D4AF37; font-size: 9px; letter-spacing: 1px; }
-    .amount-box .amount { font-size: 25px; font-weight: bold; margin: 5px 0; }
-    .amount-box .words { font-size: 10px; line-height: 1.4; color: #eee; }
-    .amount-box .conversion { color: #D4AF37; font-size: 10px; margin-top: 5px; }
-    table { width: 100%; border-collapse: collapse; font-size: 11px; }
-    th { background: #0B0B0C; color: #fff; text-align: left; padding: 8px; font-size: 9px; letter-spacing: .5px; }
-    td { padding: 8px; border-bottom: 1px solid #e2e2e2; vertical-align: top; }
-    td.amount, th.amount { text-align: right; white-space: nowrap; }
-    .total-row td { font-weight: bold; background: #f7f3e7; border-top: 2px solid #D4AF37; }
-    .list { margin: 0; padding-left: 18px; font-size: 11px; line-height: 1.5; }
-    .list li { margin-bottom: 7px; }
+    .document-page { width: 210mm; min-height: 297mm; margin: 18px auto; background: #fff; padding: 14mm 15mm 12mm; display: flex; flex-direction: column; box-shadow: 0 8px 30px #0002; }
+    .header { background: #0B0B0C; color: #fff; padding: 17px 19px; display: flex; justify-content: space-between; align-items: flex-start; gap: 18px; border-bottom: 5px solid #D4AF37; }
+    .brand { display: flex; align-items: center; gap: 11px; min-width: 0; }
+    .brand .logo svg { width: 48px; height: 48px; display: block; }
+    .brand-name { font-size: 22px; font-weight: 800; letter-spacing: 1.2px; white-space: nowrap; }
+    .brand-sub { color: #D4AF37; font-size: 9px; letter-spacing: 2.5px; margin-top: 4px; white-space: nowrap; }
+    .doc-title { text-align: right; max-width: 52%; }
+    .doc-title h1 { font-size: 19px; line-height: 1.1; margin: 0 0 7px; text-transform: uppercase; }
+    .fiscal { color: #D4AF37; font-size: 9px; font-weight: bold; letter-spacing: .7px; }
+    .issuer-law { color: #eee; font-size: 8px; margin-top: 8px; line-height: 1.35; }
+    .meta-strip { display: grid; grid-template-columns: 1.25fr 1fr 1fr; gap: 8px; border: 1px solid #d8d8d8; border-top: 0; padding: 10px 12px; font-size: 10px; }
+    .meta-strip .label, .details .label { display: block; color: #777; font-size: 8px; text-transform: uppercase; letter-spacing: .6px; margin-bottom: 3px; }
+    .meta-strip strong { color: #0B0B0C; }
+    .details { margin-top: 18px; font-size: 11px; line-height: 1.5; }
+    .details .line { margin-bottom: 6px; }
+    .details .label { display: inline; margin: 0 5px 0 0; }
+    .amount-box { margin-top: 18px; padding: 14px 16px; background: #FDF6DC; border: 1px solid #D4AF37; }
+    .amount-label { color: #8a6d12; font-size: 9px; font-weight: bold; letter-spacing: 1px; }
+    .amount-line { color: #0B0B0C; font-size: 23px; font-weight: bold; line-height: 1.2; margin: 7px 0; white-space: nowrap; }
+    .amount-words { color: #373127; font-size: 10px; line-height: 1.45; }
+    .rate { color: #8a6d12; white-space: nowrap; }
+    .items-table { width: 100%; border-collapse: collapse; margin-top: 18px; border: 1px solid #d8d8d8; font-size: 10px; }
+    .items-table td { padding: 9px 10px; border-bottom: 1px solid #e5e5e5; vertical-align: top; }
+    .items-table tr:last-child td { border-bottom: 0; }
+    .items-table td:last-child { text-align: right; white-space: nowrap; width: 28%; }
+    .payment-box { display: grid; grid-template-columns: 1.5fr 1fr; gap: 12px; border: 1px solid #d8d8d8; padding: 10px 12px; margin-top: 12px; font-size: 10px; line-height: 1.45; }
+    .payment-box .label { color: #777; font-size: 8px; text-transform: uppercase; letter-spacing: .5px; }
+    .validity { color: #666; font-size: 9px; margin-top: 10px; }
     .note { background: #f5f5f5; border-left: 3px solid #10B981; padding: 10px 12px; font-size: 10px; line-height: 1.45; margin-top: 14px; }
-    .footer { position: absolute; bottom: 10mm; left: 15mm; right: 15mm; border-top: 1px solid #d5d5d5; padding-top: 8px; display: flex; justify-content: space-between; color: #666; font-size: 8px; line-height: 1.4; }
-    .fiscal { color: #B45309; font-weight: bold; }
-    .status-paid { color: #10B981; }
-    .status-draft { color: #D4AF37; }
+    .method-section { margin-top: 20px; }
+    .method-section h2 { color: #0B0B0C; font-size: 12px; letter-spacing: .8px; text-transform: uppercase; border-bottom: 2px solid #D4AF37; padding-bottom: 5px; margin: 0 0 10px; }
+    .method-section ol { margin: 0; padding-left: 20px; font-size: 11px; line-height: 1.5; }
+    .method-section li { margin-bottom: 9px; }
+    .footer { margin-top: auto; padding-top: 18px; text-align: center; color: #666; font-size: 9px; line-height: 1.45; }
+    .footer-rule { border-top: 1px solid #d5d5d5; margin-bottom: 8px; }
     @media print { body { background: #fff; } .document-page { margin: 0; box-shadow: none; } }
     @media screen and (max-width: 850px) { .document-page { transform: scale(.72); transform-origin: top left; margin-bottom: -80mm; } }
   </style>
@@ -46,68 +49,38 @@
 <body>
 <main class="document-page">
   <header class="header">
-    <div class="brand">
-      <div>{{ s.issuer.logo_svg|safe }}</div>
-      <div><div class="brand-name">{{ s.issuer.name|upper }}</div><div class="brand-sub">TECH SOLUTIONS</div></div>
-    </div>
-    <div class="doc-title">
-      <h1>{{ labels[s.document.doc_type] }}</h1>
-      <span class="badge">{{ 'DOCUMENTO NO FISCAL' if not s.document.is_fiscal else 'DOCUMENTO FISCAL' }}</span>
-    </div>
+    <div class="brand"><div class="logo">{{ s.issuer.logo_svg|safe }}</div><div><div class="brand-name">{{ s.brand_name }}</div><div class="brand-sub">{{ s.brand_subtitle }}</div></div></div>
+    <div class="doc-title"><h1>{{ labels[s.document.doc_type] }}</h1><div class="fiscal">{{ 'DOCUMENTO NO FISCAL' if not s.document.is_fiscal else 'DOCUMENTO FISCAL' }}</div><div class="issuer-law">RIF: {{ s.issuer.tax_id }} | Representante: {{ s.issuer.legal_rep }}</div></div>
   </header>
-
-  <div class="meta">
-    <div><span class="label">Correlativo</span><br><strong>{{ s.document.correlative }}</strong></div>
-    <div><span class="label">Ciudad</span><br>{{ s.payload.city }}</div>
-    <div><span class="label">Fecha</span><br>{{ s.payload.issue_date }}</div>
-    <div><span class="label">Estado</span><br><strong class="status-{{ s.document.status }}">{{ s.document.status|upper }}</strong></div>
+  <div class="meta-strip">
+    <div><span class="label">Correlativo</span><strong>{{ s.number_label }} {{ s.document.correlative }}</strong></div>
+    <div><span class="label">Ciudad</span><strong>{{ s.payload.city }}</strong></div>
+    <div><span class="label">Fecha</span><strong>{{ s.payload.issue_date|date_es }}</strong></div>
   </div>
 
-  <section class="section">
-    <h2>Emisor y destinatario</h2>
-    <div class="grid">
-      <div><span class="label">Emisor</span><br><strong>{{ s.issuer.name }}</strong><br>RIF: {{ s.issuer.tax_id }} · Rep. {{ s.issuer.legal_rep }}</div>
-      <div><span class="label">{{ 'Contraparte' if s.document.doc_type in ['receipt','payout'] else 'Cliente' }}</span><br>
-        <strong>{{ s.payload.counterparty_name or (s.business.trade_name if s.business else '—') }}</strong><br>
-        C.I./RIF: {{ s.payload.counterparty_id or (s.business.tax_id if s.business else '—') }}
-        {% if s.payload.destination %}<br>Destino: {{ s.payload.destination }}{% endif %}
-      </div>
-      {% if s.business %}<div><span class="label">Negocio</span><br>{{ s.business.legal_name }}<br>{{ s.business.trade_name }}</div>{% endif %}
-      {% if s.deployment %}<div><span class="label">Sistema / despliegue</span><br>{{ s.deployment.product_name }} · {{ s.deployment.mode|upper }}<br>Mensualidad: ${{ '%.2f'|format(s.deployment.monthly_fee_usd) }}</div>{% endif %}
-    </div>
+  {% block document_body %}
+  <section class="details">
+    <div class="line"><span class="label">{{ 'Recibí de:' if s.document.doc_type in ['receipt','payout'] else 'Cliente:' }}</span><strong>{{ s.payload.counterparty_name or (s.business.trade_name if s.business else '—') }}</strong>{% if s.business %} ({{ s.business.trade_name }}){% endif %}</div>
+    <div class="line"><span class="label">C.I./RIF:</span>{{ s.payload.counterparty_id or (s.business.tax_id if s.business else '—') }}</div>
+    {% if s.payload.destination %}<div class="line"><span class="label">Destino:</span>{{ s.payload.destination }}</div>{% endif %}
+    {% if s.deployment %}<div class="line"><span class="label">Sistema:</span>{{ s.deployment.product_name }} · {{ s.deployment.mode|mode_label }}</div>{% endif %}
   </section>
-
-  {% if s.document.doc_type == 'methodology' %}
-    <section class="section"><h2>Etapas de trabajo</h2><ol class="list">{% for phase in s.payload.phases %}<li>{{ phase }}</li>{% endfor %}</ol></section>
-    <section class="section"><h2>Términos y condiciones del servicio</h2><ol class="list">{% for clause in s.payload.clauses %}<li>{{ clause }}</li>{% endfor %}</ol></section>
-  {% else %}
-    <section class="section"><h2>Detalle del servicio</h2>
-      {% if s.payload['items'] %}
-      <table><thead><tr><th>Descripción</th><th class="amount">Monto</th></tr></thead><tbody>
-        {% for item in s.payload['items'] %}<tr><td>{{ item.description }}</td><td class="amount">{{ '$' ~ '%.2f'|format(item.amount) if s.document.currency == 'USD' else 'Bs. ' ~ '%.2f'|format(item.amount) }}</td></tr>{% endfor %}
-        <tr class="total-row"><td>Total</td><td class="amount">{{ s.computed.formatted_total }}</td></tr>
-      </tbody></table>
-      {% else %}<p>{{ s.payload.notes or 'Sin líneas de detalle.' }}</p>{% endif %}
-    </section>
-  {% endif %}
 
   <div class="amount-box">
     <div class="amount-label">LA CANTIDAD DE</div>
-    <div class="amount">{{ s.computed.formatted_total }}</div>
-    <div class="words">{{ s.computed.amount_words }}</div>
-    <div class="conversion">{{ s.computed.formatted_usd }} · {{ s.computed.formatted_ves }} · {{ s.computed.exchange_rate_label }}</div>
+    <div class="amount-line">{{ s.amount_primary }} / {{ s.amount_secondary }}</div>
+    <div class="amount-words">{{ s.computed.amount_words }} <span class="rate">({{ s.computed.exchange_rate_label }})</span></div>
   </div>
 
-  {% if s.payload.form_of_payment or s.payload.reference %}
-  <section class="section"><h2>Forma de pago</h2><div class="grid"><div><span class="label">Método</span><br>{{ s.payload.form_of_payment or '—' }}</div><div><span class="label">Referencia</span><br>{{ s.payload.reference or '—' }}</div></div></section>
-  {% endif %}
-  {% if s.payload.valid_until %}<p class="note">Válida hasta: {{ s.payload.valid_until }}</p>{% endif %}
-  {% if s.payload.notes %}<div class="note"><strong>Notas:</strong> {{ s.payload.notes }}</div>{% endif %}
+  {% if s.payload['items'] %}
+  <table class="items-table"><tbody>{% for item in s.payload['items'] %}<tr><td>{{ item.description }}</td><td>{{ item.amount|money_ve(s.document.currency) }}</td></tr>{% endfor %}</tbody></table>
+  {% elif s.payload.notes and s.document.doc_type != 'methodology' %}<div class="note">{{ s.payload.notes }}</div>{% endif %}
 
-  <footer class="footer">
-    <div><span class="fiscal">DOCUMENTO NO FISCAL · CONTROL INTERNO</span><br>Plantilla {{ s.template.code }} v{{ s.template.version }} · Snapshot {{ s.document.correlative }}</div>
-    <div style="text-align:right">Hash SHA-256<br>{{ s.document.hash[:16] if s.document.hash is defined else s.template.code ~ '-v' ~ s.template.version }}</div>
-  </footer>
+  {% if s.payload.form_of_payment or s.payload.reference %}<div class="payment-box"><div><span class="label">Forma de pago:</span><br>{{ s.payload.form_of_payment or '—' }}</div><div><span class="label">Referencia:</span><br>{{ s.payload.reference or '—' }}</div></div>{% endif %}
+  {% if s.payload.valid_until %}<div class="validity">Válida hasta: {{ s.payload.valid_until|date_es }}</div>{% endif %}
+  {% endblock %}
+
+  <footer class="footer"><div class="footer-rule"></div><div>DOCUMENTO NO FISCAL - {{ s.footer_note }}</div></footer>
 </main>
 </body>
 </html>

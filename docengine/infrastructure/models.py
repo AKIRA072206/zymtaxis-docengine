@@ -88,9 +88,35 @@ class Deployment(Base):
     billing_day: Mapped[int] = mapped_column(Integer, nullable=False)
     installed_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
     status: Mapped[str] = mapped_column(String(20), default="active", nullable=False)
+    api_key_hash: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
+    last_heartbeat_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    app_version: Mapped[Optional[str]] = mapped_column(String(80), nullable=True)
+    health_status: Mapped[str] = mapped_column(String(20), default="unknown", server_default="unknown", nullable=False)
 
     business: Mapped[Business] = relationship(back_populates="deployments")
     documents: Mapped[list["Document"]] = relationship(back_populates="deployment")
+    events: Mapped[list["DeploymentEvent"]] = relationship(
+        back_populates="deployment", cascade="all, delete-orphan"
+    )
+
+
+class DeploymentEvent(Base):
+    __tablename__ = "deployment_events"
+    __table_args__ = (
+        Index("ix_deployment_events_deployment", "deployment_id"),
+        Index("ix_deployment_events_created_at", "created_at"),
+        Index("ix_deployment_events_level", "level"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    deployment_id: Mapped[int] = mapped_column(ForeignKey("deployments.id"), nullable=False)
+    level: Mapped[str] = mapped_column(String(20), nullable=False)
+    event_type: Mapped[str] = mapped_column(String(120), nullable=False)
+    message: Mapped[str] = mapped_column(Text, nullable=False)
+    metadata_json: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+    deployment: Mapped[Deployment] = relationship(back_populates="events")
 
 
 class DocumentTemplate(Base):
@@ -172,6 +198,16 @@ class Payment(Base):
 
     document: Mapped[Optional[Document]] = relationship(back_populates="payments")
     business: Mapped[Optional[Business]] = relationship(back_populates="payments")
+
+
+class User(Base):
+    __tablename__ = "users"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    username: Mapped[str] = mapped_column(String(80), unique=True, nullable=False)
+    password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
 
 class AuditLog(Base):

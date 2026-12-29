@@ -77,3 +77,20 @@ def test_deployment_must_belong_to_selected_business(repo, session, issuer, busi
         CreateDocumentDraftUseCase(session, repo).execute(
             make_document_input(issuer, other, deployment)
         )
+
+
+def test_valid_until_cannot_precede_issue_date(repo, session, issuer, business, deployment):
+    with pytest.raises(UseCaseError, match="vigencia"):
+        CreateDocumentDraftUseCase(session, repo).execute(
+            make_document_input(
+                issuer, business, deployment,
+                valid_until=date(2026, 12, 27), issue_date=date(2026, 12, 28),
+            )
+        )
+
+
+def test_invalid_counterparty_rif_is_rejected(repo, session, issuer, business, deployment):
+    with pytest.raises(UseCaseError, match="C.I./RIF"):
+        CreateDocumentDraftUseCase(session, repo).execute(
+            make_document_input(issuer, business, deployment, counterparty_id="RIF-INVALIDO")
+        )
